@@ -1,43 +1,69 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <UserSecretsId>aspnet-SBSL.EmailFilesProcessor-5b283c6e-b93d-433c-b1e3-cd04ef51bbb9</UserSecretsId>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net9.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<UserSecretsId>aspnet-SBSL.EmailFilesProcessor-5b283c6e-b93d-433c-b1e3-cd04ef51bbb9</UserSecretsId>
+		<ApplicationIcon>sbsl.ico</ApplicationIcon>
+		<PackageIcon>sbsl.jpg</PackageIcon>
+		<Company>Strategic Business Solutions Ltd, Kenya</Company>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="MailKit" Version="4.13.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="9.0.8" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.8" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="9.0.8" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.8">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="9.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Http.Polly" Version="9.0.8" />
-    <PackageReference Include="Microsoft.Extensions.Resilience" Version="9.8.0" />
-    <PackageReference Include="MimeKit" Version="4.13.0" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
-    <PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
-    <PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
-    <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageReference Include="Serilog.Sinks.PostgreSQL" Version="2.3.0" />
-    <PackageReference Include="Serilog.Sinks.Postgresql.Alternative" Version="4.2.0" />
-    <PackageReference Include="SSH.NET" Version="2025.0.0" />
-    <PackageReference Include="TickerQ" Version="2.4.4" />
-    <PackageReference Include="TickerQ.Dashboard" Version="2.4.4" />
-    <PackageReference Include="TickerQ.EntityFrameworkCore" Version="2.4.4" />
-    <PackageReference Include="TickerQ.Utilities" Version="2.4.4" />
-    <PackageReference Include="X.PagedList.Mvc.Core" Version="10.5.9" />
-  </ItemGroup>
+	<ItemGroup>
+		<Compile Remove="wwwroot\NewFolder\**" />
+		<Content Remove="wwwroot\NewFolder\**" />
+		<EmbeddedResource Remove="wwwroot\NewFolder\**" />
+		<None Remove="wwwroot\NewFolder\**" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Data\Migrations\" />
-    <Folder Include="Infrastructure\" />
-  </ItemGroup>
+	<ItemGroup>
+		<Content Remove="wwwroot\favicon.ico" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="sbsl.ico" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="MailKit" Version="4.13.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Diagnostics.EntityFrameworkCore" Version="9.0.8" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="9.0.8" />
+		<PackageReference Include="Microsoft.AspNetCore.Identity.UI" Version="9.0.8" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.8">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="9.0.8" />
+		<PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="9.0.8" />
+		<PackageReference Include="Microsoft.Extensions.Http.Polly" Version="9.0.8" />
+		<PackageReference Include="Microsoft.Extensions.Resilience" Version="9.8.0" />
+		<PackageReference Include="MimeKit" Version="4.13.0" />
+		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
+		<PackageReference Include="Serilog.Sinks.Console" Version="6.0.0" />
+		<PackageReference Include="Serilog.Sinks.Debug" Version="3.0.0" />
+		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
+		<PackageReference Include="Serilog.Sinks.PostgreSQL" Version="2.3.0" />
+		<PackageReference Include="Serilog.Sinks.Postgresql.Alternative" Version="4.2.0" />
+		<PackageReference Include="SSH.NET" Version="2025.0.0" />
+		<PackageReference Include="TickerQ" Version="2.4.4" />
+		<PackageReference Include="TickerQ.Dashboard" Version="2.4.4" />
+		<PackageReference Include="TickerQ.EntityFrameworkCore" Version="2.4.4" />
+		<PackageReference Include="TickerQ.Utilities" Version="2.4.4" />
+		<PackageReference Include="X.PagedList.Mvc.Core" Version="10.5.9" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Infrastructure\Extensions\" />
+		<Folder Include="Migrations\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="wwwroot\favicon.ico" />
+		<None Include="wwwroot\img\sbsl.jpg">
+			<Pack>True</Pack>
+			<PackagePath>\</PackagePath>
+		</None>
+	</ItemGroup>
 
 </Project>

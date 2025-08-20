@@ -285,6 +285,14 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<DateTime>("DowloadedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmailRecipient")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmailSender")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -293,11 +301,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<bool>("IsProcessed")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("ProcessedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<string>("Md5")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
@@ -308,8 +314,20 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text");
 
+                    b.Property<bool>("Uploaded")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Validated")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ValidationError")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 

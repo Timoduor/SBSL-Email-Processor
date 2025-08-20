@@ -12,7 +12,7 @@ using SBSL.EmailFilesProcessor.Data;
 namespace SBSL.EmailFilesProcessor.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250819213932_Init")]
+    [Migration("20250820162744_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -288,6 +288,14 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<DateTime>("DowloadedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EmailRecipient")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmailSender")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -296,11 +304,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<bool>("IsProcessed")
-                        .HasColumnType("boolean");
-
-                    b.Property<DateTime?>("ProcessedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<string>("Md5")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
@@ -311,8 +317,20 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<string>("UpdatedBy")
                         .HasColumnType("text");
 
+                    b.Property<bool>("Uploaded")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Validated")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ValidatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ValidationError")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
