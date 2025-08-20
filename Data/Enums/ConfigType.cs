@@ -2,7 +2,8 @@
 
 public enum ConfigType
 {
+    AppSetting,
+    Database,
     Smtp,
-    Sftp,
-    Database
+    Sftp
 }

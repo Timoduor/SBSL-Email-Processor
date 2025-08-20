@@ -3,7 +3,7 @@
 public enum ConfigValueType
 {
     String,
-    Int,
+    Integer,
     Bool,
     DateTime,
     Decimal

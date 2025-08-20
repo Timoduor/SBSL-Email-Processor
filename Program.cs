@@ -7,7 +7,9 @@ namespace SBSL.EmailFilesProcessor
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public const string AppName = "SBSL Email Files Processor";
+
+        public static async Task Main(string[] args)
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -45,7 +47,9 @@ namespace SBSL.EmailFilesProcessor
             _ = app.MapRazorPages()
                .WithStaticAssets();
 
-            app.Run();
+            await DataSeeding.CreateDatabase(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Services.GetRequiredService<ILogger<DataSeeding>>());
+
+            await app.RunAsync();
         }
     }
 }
