@@ -1,7 +1,19 @@
+using System.Globalization;
+
+using HealthChecks.UI.Client;
+
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
+using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
+using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
+using SBSL.EmailFilesProcessor.Infrastructure.Messaging;
+
+using Serilog;
+using Serilog.Filters;
+using Serilog.Formatting.Display;
 
 namespace SBSL.EmailFilesProcessor
 {
@@ -13,6 +25,30 @@ namespace SBSL.EmailFilesProcessor
         {
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+            StartupExtensions.ChangeServiceStartParams();
+
+            _ = builder.Host.UseWindowsService(config => config.ServiceName = AppName).UseSerilog((context, services, config) =>
+            {
+                _ = config.MinimumLevel.Information()
+                    .Filter.ByExcluding(Matching.FromSource("Microsoft.EntityFrameworkCore"))
+                    .Enrich.FromLogContext();
+
+                //Postgres
+                string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
+                _ = config.WriteTo.PostgreSQL(connectionString: connString, tableName: "Logs", needAutoCreateTable: true, columnOptions: StartupExtensions.GetColumnWriterBases());
+
+                //file
+                MessageTemplateTextFormatter formatter = new MessageTemplateTextFormatter(
+                    "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}", CultureInfo.CurrentCulture);
+                _ = config.WriteTo.File(formatter,
+                    Path.Combine(Directory.GetCurrentDirectory(),
+                        Path.Combine(StartupExtensions.GetLoggingFilesPath(), $"{DateTime.Now.ToString("yyyyMMdd")}-SBSLETL.log")));
+
+                //console and debug
+                _ = config.WriteTo.Console();
+                _ = config.WriteTo.Debug();
+            });
+
             // Add services to the container.
             string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
             _ = builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -22,6 +58,10 @@ namespace SBSL.EmailFilesProcessor
             _ = builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
             _ = builder.Services.AddRazorPages();
+
+            _ = builder.Services.AddHealthChecks();
+
+            _ = builder.Services.AddTransient<IEmailSender, EmailSender>();
 
             WebApplication app = builder.Build();
 
@@ -36,6 +76,11 @@ namespace SBSL.EmailFilesProcessor
                 // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 _ = app.UseHsts();
             }
+
+            _ = app.UseHealthChecks("/health", new HealthCheckOptions
+            {
+                ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
+            });
 
             _ = app.UseHttpsRedirection();
 
