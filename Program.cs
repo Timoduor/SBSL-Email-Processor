@@ -85,6 +85,8 @@ namespace SBSL.EmailFilesProcessor
 
             _ = app.UseHttpsRedirection();
 
+            _ =app.UseStaticFiles();
+
             _ = app.UseRouting();
 
             _ = app.UseAuthorization();
