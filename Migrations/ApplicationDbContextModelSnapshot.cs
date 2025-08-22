@@ -273,6 +273,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<byte[]>("Content")
+                        .HasColumnType("bytea");
+
                     b.Property<string>("ContentType")
                         .HasColumnType("text");
 
@@ -283,6 +286,13 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("DowloadedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EmailMessageId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("EmailReceivedDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EmailRecipient")
@@ -301,8 +311,17 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("InvalidNotificationSent")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsValid")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Md5")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MimeType")
                         .HasColumnType("text");
 
                     b.Property<long>("Size")
@@ -319,9 +338,6 @@ namespace SBSL.EmailFilesProcessor.Migrations
 
                     b.Property<DateTime>("UploadedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("Validated")
-                        .HasColumnType("boolean");
 
                     b.Property<DateTime?>("ValidatedAt")
                         .HasColumnType("timestamp with time zone");

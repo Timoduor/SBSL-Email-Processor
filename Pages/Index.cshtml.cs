@@ -1,12 +1,9 @@
 ﻿using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Data.Models;
 using SBSL.EmailFilesProcessor.Data.ViewModels;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace SBSL.EmailFilesProcessor.Pages
 {
@@ -33,8 +30,8 @@ namespace SBSL.EmailFilesProcessor.Pages
             {
                 // ✅ Summary counts
                 Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
-                Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(e => e.Validated);
-                Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(e => !e.Validated && e.ValidationError != null);
+                Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(e => e.IsValid);
+                Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(e => !e.IsValid && e.ValidationError != null);
                 Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(e => e.Uploaded);
 
                 // ✅ Files per day (chart data)
@@ -42,15 +39,15 @@ namespace SBSL.EmailFilesProcessor.Pages
                     .GroupBy(e => e.DowloadedAt.Date)
                     .Select(g => new
                     {
-                       Date = g.Key,
-                       Count = g.Count()
+                        Date = g.Key,
+                        Count = g.Count()
                     })
                     .OrderBy(x => x.Date)
                     .ToListAsync()
                     .ContinueWith(t => t.Result.Select(x => new ChartData
                     {
-                       Label = x.Date.ToString("MM/dd"), // safe formatting in C#
-                       Value = x.Count
+                        Label = x.Date.ToString("MM/dd"), // safe formatting in C#
+                        Value = x.Count
                     }).ToList());
 
 

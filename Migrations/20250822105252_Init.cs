@@ -78,11 +78,16 @@ namespace SBSL.EmailFilesProcessor.Migrations
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    EmailMessageId = table.Column<string>(type: "text", nullable: false),
+                    Content = table.Column<byte[]>(type: "bytea", nullable: true),
+                    MimeType = table.Column<string>(type: "text", nullable: true),
+                    EmailReceivedDate = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     FileName = table.Column<string>(type: "text", nullable: false),
                     EmailSender = table.Column<string>(type: "text", nullable: false),
                     EmailRecipient = table.Column<string>(type: "text", nullable: false),
                     FilePath = table.Column<string>(type: "text", nullable: false),
-                    Validated = table.Column<bool>(type: "boolean", nullable: false),
+                    IsValid = table.Column<bool>(type: "boolean", nullable: false),
+                    InvalidNotificationSent = table.Column<bool>(type: "boolean", nullable: false),
                     ValidatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     ValidationError = table.Column<string>(type: "text", nullable: true),
                     ContentType = table.Column<string>(type: "text", nullable: true),
