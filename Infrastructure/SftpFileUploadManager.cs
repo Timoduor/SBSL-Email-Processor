@@ -110,7 +110,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
 
         private string[] GetUploadedFileHashes(ApplicationDbContext dbContext)
         {
-            return dbContext.EmailFiles.Select(f => f.Md5.ToLower()).ToArray();
+            return dbContext.EmailFiles.Where(f => f.Uploaded).Select(f => f.Md5.ToLower()).ToArray();
         }
 
         private string[] GetFilesToUpload(ApplicationDbContext dbContext)
@@ -157,17 +157,17 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
         {
             foreach (string filePath in filePaths)
             {
-                EmailFile uploadedFile = new EmailFile()
-                {
-                    Md5 = FileHelpers.GetMd5FileHash(filePath),
-                    FileName = Path.GetFileName(filePath),
-                    FilePath = filePath,
-                    Size = new FileInfo(filePath).Length,
-                    UpdatedAt = DateTime.UtcNow,
-                    UploadedAt = DateTime.UtcNow,
-                };
 
-                _ = dbContext.EmailFiles.Add(uploadedFile);
+                string md5 = FileHelpers.GetMd5FileHash(filePath);
+
+                EmailFile? fileToUpdate = dbContext.EmailFiles.FirstOrDefault(f => f.Md5.ToLower() == md5.ToLower());
+
+                if (fileToUpdate != null)
+                {
+                    fileToUpdate.Uploaded = true;
+                    fileToUpdate.UploadedAt = DateTime.UtcNow;
+                    fileToUpdate.UpdatedAt = DateTime.UtcNow;
+                }
             }
 
             _ = await dbContext.SaveChangesAsync();

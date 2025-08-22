@@ -2,6 +2,14 @@
 
 public class EmailFile : BaseModel
 {
+    public string EmailMessageId { get; set; }
+
+    public byte[]? Content { get; set; }
+
+    public string? MimeType { get; set; }
+
+    public DateTime EmailReceivedDate { get; set; }
+
     public string FileName { get; set; } = string.Empty;
 
     public string EmailSender { get; set; }
@@ -10,7 +18,9 @@ public class EmailFile : BaseModel
 
     public string FilePath { get; set; } = string.Empty;
 
-    public bool Validated { get; set; }
+    public bool IsValid { get; set; }
+
+    public bool InvalidNotificationSent { get; set; }
 
     public DateTime? ValidatedAt { get; set; }
 

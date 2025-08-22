@@ -1,6 +1,13 @@
-﻿namespace SBSL.EmailFilesProcessor.Core.Interfaces;
+﻿using SBSL.EmailFilesProcessor.Data.Models;
+using SBSL.EmailFilesProcessor.Data.ViewModels;
+
+namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 
 public interface INotificationManager
 {
+    /// <summary>
+    /// Sends alerts or logs for invalid attachments.
+    /// </summary>
+    void NotifyInvalidAttachment(EmailFile attachment, ValidationResult result);
 
 }

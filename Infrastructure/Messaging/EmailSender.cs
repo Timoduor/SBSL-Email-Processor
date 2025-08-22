@@ -7,7 +7,6 @@ using MimeKit;
 using Polly;
 using Polly.Retry;
 
-using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
@@ -17,7 +16,7 @@ using ContentType = MimeKit.ContentType;
 
 namespace SBSL.EmailFilesProcessor.Infrastructure.Messaging
 {
-    public class EmailSender : IEmailSender
+    public class EmailSender
     {
         private SmtpConfigModel _emailConfig;
         private readonly ILogger<EmailSender> _logger;

@@ -6,8 +6,8 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
+using SBSL.EmailFilesProcessor.Infrastructure;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
 using SBSL.EmailFilesProcessor.Infrastructure.Messaging;
 
@@ -61,7 +61,8 @@ namespace SBSL.EmailFilesProcessor
 
             _ = builder.Services.AddHealthChecks();
 
-            _ = builder.Services.AddTransient<IEmailSender, EmailSender>();
+            _ = builder.Services.AddTransient<EmailSender>();
+            _ = builder.Services.AddSingleton<SftpFileUploadManager>();
 
             WebApplication app = builder.Build();
 
