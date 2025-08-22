@@ -18,7 +18,9 @@ public class EmailFile : BaseModel
 
     public string FilePath { get; set; } = string.Empty;
 
-    public bool IsValid { get; set; }
+    public bool FileIsValidated { get; set; }
+
+    public bool FileIsValid { get; set; }
 
     public bool InvalidNotificationSent { get; set; }
 

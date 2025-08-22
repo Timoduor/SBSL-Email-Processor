@@ -12,7 +12,7 @@ using SBSL.EmailFilesProcessor.Data;
 namespace SBSL.EmailFilesProcessor.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250822105252_Init")]
+    [Migration("20250822134834_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -306,6 +306,12 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<bool>("FileIsValid")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("FileIsValidated")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -315,9 +321,6 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .HasColumnType("text");
 
                     b.Property<bool>("InvalidNotificationSent")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsValid")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Md5")

@@ -30,8 +30,8 @@ namespace SBSL.EmailFilesProcessor.Pages
             {
                 // ✅ Summary counts
                 Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
-                Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(e => e.IsValid);
-                Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(e => !e.IsValid && e.ValidationError != null);
+                Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(e => e.FileIsValid);
+                Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(e => !e.FileIsValid && e.ValidationError != null);
                 Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(e => e.Uploaded);
 
                 // ✅ Files per day (chart data)

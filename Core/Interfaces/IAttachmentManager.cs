@@ -7,13 +7,13 @@ namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 /// </summary>
 public interface IAttachmentManager
 {
-    Task<IEnumerable<EmailFile>> GetAttachments();
+    Task<IEnumerable<EmailFile>> DownloadAttachments();
 
     Task ValidateAttachment(EmailFile attachment);
 
     Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments);
 
-    Task UploadAttachment(EmailFile attachment);
+    Task UploadValidAttachment(EmailFile attachment);
 
-    Task SaveAttachment(EmailFile attachment);
+    Task SaveAttachmentDetails(EmailFile attachment);
 }

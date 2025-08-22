@@ -2,6 +2,7 @@ using System.Globalization;
 
 using HealthChecks.UI.Client;
 
+using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -59,6 +60,13 @@ namespace SBSL.EmailFilesProcessor
                 .AddEntityFrameworkStores<ApplicationDbContext>();
             _ = builder.Services.AddRazorPages();
 
+            _ = builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+
+            _ = builder.Services.AddAuthorization(options =>
+            {
+                options.FallbackPolicy = options.DefaultPolicy;
+            });
+
             _ = builder.Services.AddHealthChecks();
 
             _ = builder.Services.AddTransient<EmailSender>();
@@ -85,10 +93,11 @@ namespace SBSL.EmailFilesProcessor
 
             _ = app.UseHttpsRedirection();
 
-            _ =app.UseStaticFiles();
+            _ = app.UseStaticFiles();
 
             _ = app.UseRouting();
 
+            _ = app.UseAuthentication();
             _ = app.UseAuthorization();
 
             _ = app.MapStaticAssets();
