@@ -18,6 +18,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Compile Remove="Pages\Shared\sidebar.cshtml.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Content Remove="wwwroot\favicon.ico" />
 	</ItemGroup>
 
