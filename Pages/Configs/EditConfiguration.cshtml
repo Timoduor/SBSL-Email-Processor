@@ -1,0 +1,42 @@
+﻿@page 
+@model SBSL.EmailFilesProcessor.Pages.Configs.EditConfigurationModel
+
+@{
+    ViewData["Title"] = "Edit Configuration";
+}
+
+<h2>Edit Configuration</h2>
+
+@if (Model.Configuration == null)
+{
+    <div class="alert alert-danger">Configuration not found.</div>
+}
+else
+{
+    <form method="post">
+        <div class="mb-3">
+            <label asp-for="Configuration.Key" class="form-label"></label>
+            <input asp-for="Configuration.Key" class="form-control" readonly />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Configuration.Value" class="form-label"></label>
+            <input asp-for="Configuration.Value" class="form-control" />
+            <span asp-validation-for="Configuration.Value" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Configuration.ValueType" class="form-label"></label>
+            <input asp-for="Configuration.ValueType" class="form-control" readonly />
+        </div>
+        <div class="mb-3">
+            <label asp-for="Configuration.Description" class="form-label"></label>
+            <input asp-for="Configuration.Description" class="form-control" readonly />
+        </div>
+        <input type="hidden" asp-for="Configuration.Id" />
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-page="Configurations" class="btn btn-secondary">Cancel</a>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

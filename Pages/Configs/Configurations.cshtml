@@ -1,0 +1,41 @@
+﻿@page 
+@model SBSL.EmailFilesProcessor.Pages.Configs.ConfigurationsModel
+
+@{
+    ViewData["Title"] = "Configurations";
+}
+
+<h2>Configurations</h2>
+
+@if (Model.Configurations.Count > 0)
+{
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Key</th>
+            <th>Value</th>
+            <th>Type</th>
+            <th>Description</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var config in Model.Configurations)
+        {
+            <tr>
+                <td>@config.Key</td>
+                <td>@config.Value</td>
+                <td>@config.ValueType</td>
+                <td>@config.Description</td>
+                <td>
+                    <a asp-page="/Configs/EditConfiguration" asp-route-id="@config.Id" class="btn btn-sm btn-primary">Edit</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+else
+{
+    <div>No configurations found.</div>
+}

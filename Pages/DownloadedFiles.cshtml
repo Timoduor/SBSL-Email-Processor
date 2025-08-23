@@ -1,0 +1,43 @@
+﻿@page
+@model SBSL.EmailFilesProcessor.Pages.DownloadedFilesModel
+
+@using Humanizer
+@using X.PagedList.Mvc.Core
+@{
+    ViewData["Title"] = "Downloaded Email Files";
+}
+
+<h2>Downloaded Email Files</h2>
+
+@if (Model.EmailFiles != null && Model.EmailFiles.Any())
+{
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>File Name</th>
+            <th>Sender</th>
+            <th>Downloaded At</th>
+            <th>Size (KB)</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var file in Model.EmailFiles)
+        {
+            <tr>
+                <td>@file.FileName</td>
+                <td>@file.EmailSender</td>
+                <td>@file.DowloadedAt</td>
+                <td>@file.Size.Kilobytes()</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <div>
+        @Html.PagedListPager(Model.EmailFiles, page => Url.Page("DownloadedFiles", new { page }))
+    </div>
+}
+else
+{
+    <div>No email files found.</div>
+}
