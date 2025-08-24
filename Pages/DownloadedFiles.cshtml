@@ -8,36 +8,41 @@
 }
 
 <h2>Downloaded Email Files</h2>
-
-<form method="get" class="mb-3">
-    <div class="input-group">
-        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search by file name or sender..." /><br/>
-        <button type="submit" class="btn btn-primary">Search</button>
+<div class="row">
+    <div class="col-md-2"></div>
+    <div class="col-md-10">
+        <form method="get" class="mb-3">
+            <div class="input-group">
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search by file name or sender..." /><br />
+                <button type="submit" class="btn btn-primary">Search</button>
+            </div>
+            <div class="col-md-2"></div>
+        </form>
     </div>
-</form>
+</div>
 
 
 @if (Model.EmailFiles.Any())
 {
     <table class="table table-striped">
         <thead>
-        <tr>
-            <th>File Name</th>
-            <th>Sender</th>
-            <th>Downloaded At</th>
-            <th>Size (KB)</th>
-        </tr>
+            <tr>
+                <th>File Name</th>
+                <th>Sender</th>
+                <th>Downloaded At</th>
+                <th>Size (KB)</th>
+            </tr>
         </thead>
         <tbody>
-        @foreach (var file in Model.EmailFiles)
-        {
-            <tr>
-                <td>@file.FileName</td>
-                <td>@file.EmailSender</td>
-                <td>@file.DowloadedAt</td>
-                <td>@file.Size.Kilobytes()</td>
-            </tr>
-        }
+            @foreach (var file in Model.EmailFiles)
+            {
+                <tr>
+                    <td>@file.FileName</td>
+                    <td>@file.EmailSender</td>
+                    <td>@file.DowloadedAt</td>
+                    <td>@file.Size.Kilobytes()</td>
+                </tr>
+            }
         </tbody>
     </table>
 
