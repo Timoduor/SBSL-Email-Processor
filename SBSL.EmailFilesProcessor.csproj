@@ -55,10 +55,10 @@
 		<PackageReference Include="Serilog.Sinks.PostgreSQL" Version="2.3.0" />
 		<PackageReference Include="Serilog.Sinks.Postgresql.Alternative" Version="4.2.0" />
 		<PackageReference Include="SSH.NET" Version="2025.0.0" />
-		<PackageReference Include="TickerQ" Version="2.4.4" />
-		<PackageReference Include="TickerQ.Dashboard" Version="2.4.4" />
-		<PackageReference Include="TickerQ.EntityFrameworkCore" Version="2.4.4" />
-		<PackageReference Include="TickerQ.Utilities" Version="2.4.4" />
+		<PackageReference Include="TickerQ" Version="2.5.1" />
+		<PackageReference Include="TickerQ.Dashboard" Version="2.5.1" />
+		<PackageReference Include="TickerQ.EntityFrameworkCore" Version="2.5.1" />
+		<PackageReference Include="TickerQ.Utilities" Version="2.5.1" />
 		<PackageReference Include="X.PagedList.Mvc.Core" Version="10.5.9" />
 	</ItemGroup>
 

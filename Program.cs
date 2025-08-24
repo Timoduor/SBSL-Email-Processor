@@ -16,6 +16,11 @@ using Serilog;
 using Serilog.Filters;
 using Serilog.Formatting.Display;
 
+using TickerQ.Dashboard.DependencyInjection;
+using TickerQ.DependencyInjection;
+using TickerQ.EntityFrameworkCore.DependencyInjection;
+using TickerQ.Utilities.Models.Ticker;
+
 namespace SBSL.EmailFilesProcessor
 {
     public class Program
@@ -72,7 +77,51 @@ namespace SBSL.EmailFilesProcessor
             _ = builder.Services.AddTransient<EmailSender>();
             _ = builder.Services.AddSingleton<SftpFileUploadManager>();
 
+            _ = builder.Services.AddTickerQ(opt =>
+            {
+                // Set your class that implements ITickerExceptionHandler.  
+                opt.SetExceptionHandler<SbslTickerExceptionHandler>();
+                // Set the max thread concurrency for Ticker (default: Environment.ProcessorCount).
+                opt.SetMaxConcurrency(4);
 
+                opt.SetInstanceIdentifier("SbslEmailProcessor");
+
+                _ = opt.AddOperationalStore<ApplicationDbContext>(efOpt =>
+                {
+                    efOpt.UseModelCustomizerForMigrations();
+
+                    efOpt.CancelMissedTickersOnAppStart();
+                    efOpt.IgnoreSeedMemoryCronTickers();
+
+                    // Seed initial tickers (time-based and cron-based).
+                    efOpt.UseTickerSeeder(
+                        async timeTicker =>
+                        {
+                            _ = await timeTicker.AddAsync(new TimeTicker
+                            {
+                                Id = Guid.NewGuid(),
+                                Function = "BackgroundStartUpConfirmation",
+                                ExecutionTime = DateTime.UtcNow.AddSeconds(5),
+                                Description = "Confirm background service startup"
+                            });
+                        },
+                        async cronTicker =>
+                        {
+                            _ = await cronTicker.AddAsync(new CronTicker
+                            {
+                                Id = Guid.NewGuid(),
+                                Expression = "0 0 * * *", // every day at 00:00 UTC
+                                Function = "CleanupLogs"
+                            });
+                        });
+                });
+
+
+                _ = opt.AddDashboard(dbopt =>
+                {
+                    dbopt.BasePath = "/background-jobs-dashboard";
+                });
+            });
 
             WebApplication app = builder.Build();
 
@@ -93,10 +142,9 @@ namespace SBSL.EmailFilesProcessor
                 ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
             });
 
+
             _ = app.UseHttpsRedirection();
-
             _ = app.UseStaticFiles();
-
             _ = app.UseRouting();
 
             _ = app.UseAuthentication();
@@ -107,6 +155,8 @@ namespace SBSL.EmailFilesProcessor
                .WithStaticAssets();
 
             await DataSeeding.CreateDatabase(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Services.GetRequiredService<ILogger<DataSeeding>>());
+
+            app.UseTickerQ();
 
             await app.RunAsync();
         }
