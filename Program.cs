@@ -72,6 +72,8 @@ namespace SBSL.EmailFilesProcessor
             _ = builder.Services.AddTransient<EmailSender>();
             _ = builder.Services.AddSingleton<SftpFileUploadManager>();
 
+
+
             WebApplication app = builder.Build();
 
             // Configure the HTTP request pipeline.

@@ -1,0 +1,58 @@
+﻿@page
+@using Humanizer;
+@using X.PagedList.Mvc.Core;
+@model LogFilesModel
+@{
+    ViewData["Title"] = "Log Files";
+}
+
+<div class="card small card-deck">
+    <div class="card-header">
+        <strong>Log Files</strong>
+        <strong>Total: @Model.Files.Count</strong>
+    </div>
+    <div class="card-body">
+        <div class="table-wrapper-scroll-y my-custom-scrollbar">
+            <table class="table table-striped table-bordered table-hover table-responsive">
+                <thead class="thead-dark">
+                    <tr>
+                        <th>
+                            Name
+                        </th>
+                        <th>
+                            Size
+                        </th>
+                        <th>
+                            Last Modified
+                        </th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Files)
+                    {
+                        <tr>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.Name)
+                            </td>
+                            <td>
+                                @item.Length.Bytes()
+                            </td>
+                            <td>
+                                @Html.DisplayFor(modelItem => item.LastWriteTime)
+                            </td>
+                            <td>
+                                <a href="@Url.Page("./LogFiles", "DownloadLogFile", new { filename = item.Name })" class="btn btn-primary btn-sm" target="_blank">Download</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            @Html.PagedListPager(Model.Files, page => Url.Page("./LogFiles", new { pagenumber = page }),
+            new PagedListRenderOptions
+            {
+                LiElementClasses = new List<string> {"btn", "btn-light btn-sm mb-5"},
+            })
+        </div>
+    </div>
+</div>

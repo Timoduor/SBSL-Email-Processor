@@ -1,0 +1,117 @@
+﻿@page
+@using Humanizer;
+@using SBSL.EmailFilesProcessor.Data.ViewModels
+@using X.PagedList.Mvc.Core;
+@model IndexModel
+
+@{
+    ViewData["Title"] = "Logs List";
+
+    string GetBgColor(LogLevel level)
+    {
+        string backgroundColor = "";
+
+        switch (level)
+        {
+            case LogLevel.Warning:
+                backgroundColor = "bg-warning";
+                break;
+            case LogLevel.Error:
+                backgroundColor = "bg-danger";
+                break;
+            case LogLevel.Information:
+                backgroundColor = "bg-info";
+                break;
+            case LogLevel.Debug:
+                backgroundColor = "bg-secondary";
+                break;
+            case LogLevel.Trace:
+                backgroundColor = "bg-light";
+                break;
+            default:
+                backgroundColor = "";
+                break;
+        }
+
+        return backgroundColor;
+    }
+
+}
+<div class="card small">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-md-6 pagination">
+                @Html.PagedListPager(Model.Logs, page => Url.Page("./Index", new { pagenumber = page, level = Model.CurrentLevel }),
+                new PagedListRenderOptions
+                {
+                    LiElementClasses = new List<string> {"btn", "btn-light btn-lg paginate_button"},
+                })
+            </div>
+            <div class="col-md-6">
+                <form method="post" asp-page-handler="Level">
+                    <label class="btn-lg">Select Error Level:</label>
+                    <input type="hidden" name="currentpage" value="@Model.CurrentPage" />
+                    @Html.DropDownListFor(s => s.CurrentLevel, Model.Levels, "Select one", new { @class="btn-lg" })
+                    <input type="submit" class="btn-lg" value="Reload" />
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+
+        <table class="table table-bordered table-hover table-responsive table-striped table-sm">
+            <thead>
+                <tr>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Logs[0].Timestamp)
+                    </th>
+                    <th>
+                        @nameof(Log.LogLevel).Humanize()
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Logs[0].Exception)
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Logs[0].Message)
+                    </th>
+                    <th>
+                        @nameof(Log.MessageTemplate).Humanize()
+                    </th>
+                    <th>
+                        @Html.DisplayNameFor(model => model.Logs[0].LogEvent)
+                    </th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Logs)
+                {
+                    <tr>
+                        <td>
+                            @Html.DisplayFor(modelItem => item.Timestamp)
+                        </td>
+                        <td class="@(GetBgColor((LogLevel)item.LogLevel))">                            
+                            @((LogLevel)item.LogLevel)
+                        </td>
+                        <td>
+                            @Html.DisplayFor(modelItem => item.Exception)
+                        </td>
+                        <td>
+                            @Html.DisplayFor(modelItem => item.Message)
+                        </td>
+                        <td>
+                            @Html.DisplayFor(modelItem => item.MessageTemplate)
+                        </td>
+                        <td>
+                            @item.LogEvent.Humanize()
+                        </td>
+                        <td>
+                            <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-primary btn-sm">Details</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+    </div>
+</div>

@@ -9,7 +9,15 @@
 
 <h2>Downloaded Email Files</h2>
 
-@if (Model.EmailFiles != null && Model.EmailFiles.Any())
+<form method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Search by file name or sender..." /><br/>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+</form>
+
+
+@if (Model.EmailFiles.Any())
 {
     <table class="table table-striped">
         <thead>
