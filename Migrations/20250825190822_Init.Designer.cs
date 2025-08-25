@@ -288,7 +288,7 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<string>("CreatedBy")
                         .HasColumnType("text");
 
-                    b.Property<DateTime>("DowloadedAt")
+                    b.Property<DateTime>("DownloadedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EmailMessageId")

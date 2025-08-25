@@ -41,7 +41,7 @@ namespace SBSL.EmailFilesProcessor.Pages
             }
 
             EmailFiles = query
-                .OrderByDescending(e => e.DowloadedAt)
+                .OrderByDescending(e => e.DownloadedAt)
                 .ToPagedList(pageNumber, pageSize);
         }
 

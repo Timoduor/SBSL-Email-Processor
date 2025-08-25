@@ -2,7 +2,7 @@
 
 public class EmailFile : BaseModel
 {
-    public string EmailMessageId { get; set; }
+    public required string EmailMessageId { get; set; }
 
     public byte[]? Content { get; set; }
 
@@ -14,9 +14,9 @@ public class EmailFile : BaseModel
 
     public string FileName { get; set; } = string.Empty;
 
-    public string EmailSender { get; set; }
+    public string? EmailSender { get; set; }
 
-    public string EmailRecipient { get; set; }
+    public string? EmailRecipient { get; set; }
 
     public string FilePath { get; set; } = string.Empty;
 
@@ -34,11 +34,12 @@ public class EmailFile : BaseModel
 
     public long Size { get; set; }
 
-    public DateTime DowloadedAt { get; set; }
+    public DateTime DownloadedAt { get; set; }
 
     public bool Uploaded { get; set; }
 
     public DateTime UploadedAt { get; set; }
 
     public string Md5 { get; set; } = string.Empty;
+
 }
