@@ -117,7 +117,7 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     ValidationError = table.Column<string>(type: "text", nullable: true),
                     ContentType = table.Column<string>(type: "text", nullable: true),
                     Size = table.Column<long>(type: "bigint", nullable: false),
-                    DowloadedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DownloadedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Uploaded = table.Column<bool>(type: "boolean", nullable: false),
                     UploadedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Md5 = table.Column<string>(type: "text", nullable: false),

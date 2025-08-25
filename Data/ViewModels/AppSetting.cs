@@ -2,9 +2,9 @@
 {
     public class AppSetting
     {
-        public string PgBackupDllPath { get; set; }
+        public string? PgBackupDllPath { get; set; }
 
-        public string BackupFolder { get; set; }
+        public string? BackupFolder { get; set; }
 
         public int ArchiveAgeInDays { get; set; }
 

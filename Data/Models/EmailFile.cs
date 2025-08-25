@@ -39,4 +39,5 @@ public class EmailFile : BaseModel
     public DateTime UploadedAt { get; set; }
 
     public string Md5 { get; set; } = string.Empty;
+
 }

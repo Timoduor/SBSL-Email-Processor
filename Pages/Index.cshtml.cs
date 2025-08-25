@@ -35,6 +35,17 @@ namespace SBSL.EmailFilesProcessor.Pages
         {
             // Populate dashboard
             Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+            Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
+            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
+            Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
+=======
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
             Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.IsValid);
             Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => !f.IsValid);
             Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
@@ -46,6 +57,11 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .OrderBy(x => x.Label)
                 .Take(7)
                 .ToListAsync();
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
 
             // Latest 10 files
             RecentFiles = await _context.EmailFiles
@@ -54,6 +70,55 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .ToListAsync();
         }
 
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+            // Files processed per day (last 7 days)
+            Dashboard.FilesPerDay = (await _context.EmailFiles
+                .GroupBy(f => new {
+                    Year = f.DownloadedAt.Year,
+                    Month = f.DownloadedAt.Month,
+                    Day = f.DownloadedAt.Day
+                })
+                .Select(g => new {
+                    g.Key.Year,
+                    g.Key.Month,
+                    g.Key.Day,
+                    Count = g.Count()
+                })
+                .OrderBy(g => g.Year).ThenBy(g => g.Month).ThenBy(g => g.Day)
+                .Take(7)
+                .ToListAsync())
+                .Select(g => new ChartData
+                {
+                    Label = $"{g.Month:D2}/{g.Day:D2}",
+                    Value = g.Count
+                })
+                .ToList();
+=======
+>>>>>>> Stashed changes
+
+            // Latest 10 files
+            RecentFiles = await _context.EmailFiles
+                .OrderByDescending(f => f.DownloadedAt)
+                .Take(10)
+                .ToListAsync();
+        }
+
+<<<<<<< Updated upstream
+
+            // Latest 10 files
+            RecentFiles = await _context.EmailFiles
+                .OrderByDescending(f => f.DownloadedAt)
+                .Take(10)
+                .ToListAsync();
+        }
+
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
         // Button: Fetch Emails
         public async Task<IActionResult> OnPostFetchEmailsAsync()
         {

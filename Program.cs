@@ -12,10 +12,20 @@ using Serilog;
 using Serilog.Filters;
 using Serilog.Formatting.Display;
 using SBSL.EmailFilesProcessor.Config;
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
 using TickerQ.Dashboard.DependencyInjection;
 using TickerQ.DependencyInjection;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
 using TickerQ.Utilities.Models.Ticker;
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
+
 
 namespace SBSL.EmailFilesProcessor
 {
@@ -36,6 +46,9 @@ namespace SBSL.EmailFilesProcessor
                     config.MinimumLevel.Information()
                           .Filter.ByExcluding(Matching.FromSource("Microsoft.EntityFrameworkCore"))
                           .Enrich.FromLogContext();
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
 
                     // Postgres logging
                     string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
@@ -135,6 +148,116 @@ namespace SBSL.EmailFilesProcessor
 
             var app = builder.Build();
 
+=======
+
+                    // Postgres logging
+                    string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
+                    config.WriteTo.PostgreSQL(
+                        connectionString: connString,
+                        tableName: "Logs",
+                        needAutoCreateTable: true,
+                        columnOptions: StartupExtensions.GetColumnWriterBases());
+
+                    // File logging
+                    var formatter = new MessageTemplateTextFormatter(
+                        "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}",
+                        CultureInfo.CurrentCulture);
+
+                    config.WriteTo.File(
+                        formatter,
+                        Path.Combine(Directory.GetCurrentDirectory(),
+                            Path.Combine(StartupExtensions.GetLoggingFilesPath(),
+                                $"{DateTime.Now:yyyyMMdd}-SBSLETL.log")));
+
+=======
+
+                    // Postgres logging
+                    string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
+                    config.WriteTo.PostgreSQL(
+                        connectionString: connString,
+                        tableName: "Logs",
+                        needAutoCreateTable: true,
+                        columnOptions: StartupExtensions.GetColumnWriterBases());
+
+                    // File logging
+                    var formatter = new MessageTemplateTextFormatter(
+                        "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}",
+                        CultureInfo.CurrentCulture);
+
+                    config.WriteTo.File(
+                        formatter,
+                        Path.Combine(Directory.GetCurrentDirectory(),
+                            Path.Combine(StartupExtensions.GetLoggingFilesPath(),
+                                $"{DateTime.Now:yyyyMMdd}-SBSLETL.log")));
+
+>>>>>>> Stashed changes
+=======
+
+                    // Postgres logging
+                    string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
+                    config.WriteTo.PostgreSQL(
+                        connectionString: connString,
+                        tableName: "Logs",
+                        needAutoCreateTable: true,
+                        columnOptions: StartupExtensions.GetColumnWriterBases());
+
+                    // File logging
+                    var formatter = new MessageTemplateTextFormatter(
+                        "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}",
+                        CultureInfo.CurrentCulture);
+
+                    config.WriteTo.File(
+                        formatter,
+                        Path.Combine(Directory.GetCurrentDirectory(),
+                            Path.Combine(StartupExtensions.GetLoggingFilesPath(),
+                                $"{DateTime.Now:yyyyMMdd}-SBSLETL.log")));
+
+>>>>>>> Stashed changes
+                    // Console & Debug
+                    config.WriteTo.Console();
+                    config.WriteTo.Debug();
+                });
+
+            // === Services ===
+            string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                options.UseNpgsql(connectionString));
+            builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+
+            builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+                    options.SignIn.RequireConfirmedAccount = true)
+                .AddEntityFrameworkStores<ApplicationDbContext>();
+
+            builder.Services.AddRazorPages();
+            builder.Services.AddHealthChecks();
+
+            // Infrastructure services
+            builder.Services.AddTransient<EmailSender>();
+            builder.Services.AddSingleton<SftpFileUploadManager>();
+
+            // === Inbound Mail Config + Reader ===
+            builder.Services.Configure<InboundMailSettings>(
+                builder.Configuration.GetSection("InboundMail"));
+
+            // Register the email reader service (IMAP implementation)
+            builder.Services.AddScoped<IEmailReader, ImapEmailReader>();
+
+            // If you want strongly typed config directly available:
+            builder.Services.AddSingleton(resolver =>
+                resolver.GetRequiredService<
+                    Microsoft.Extensions.Options.IOptions<InboundMailSettings>>().Value);
+
+            var app = builder.Build();
+
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
             // === Middleware Pipeline ===
             if (app.Environment.IsDevelopment())
             {
@@ -163,8 +286,17 @@ namespace SBSL.EmailFilesProcessor
             await DataSeeding.CreateDatabase(
                 app.Services.GetRequiredService<IServiceScopeFactory>(),
                 app.Services.GetRequiredService<ILogger<DataSeeding>>());
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
+<<<<<<< Updated upstream
 
             app.UseTickerQ();
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
+=======
+>>>>>>> Stashed changes
 
             await app.RunAsync();
         }
