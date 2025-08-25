@@ -23,7 +23,7 @@ public class DatabaseBackupJob
         Logger = logger;
     }
 
-    [TickerFunction(functionName: "DatabaseBackupJob", cronExpression: "0 0,12 * * *")] // run every 12 hours
+    [TickerFunction(functionName: "DatabaseBackupExecutor", cronExpression: "0 0,12 * * *")] // run every 12 hours
     public async Task Execute()
     {
         using (IServiceScope scope = ServiceScopeFactory.CreateScope())
