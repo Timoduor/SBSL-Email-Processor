@@ -5,5 +5,6 @@ public enum ConfigType
     AppSetting,
     Database,
     Smtp,
+    Imap,
     Sftp
 }

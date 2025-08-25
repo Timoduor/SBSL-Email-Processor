@@ -12,7 +12,7 @@ using SBSL.EmailFilesProcessor.Data;
 namespace SBSL.EmailFilesProcessor.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250824183437_Init")]
+    [Migration("20250825190822_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -332,6 +332,10 @@ namespace SBSL.EmailFilesProcessor.Migrations
 
                     b.Property<long>("Size")
                         .HasColumnType("bigint");
+
+                    b.Property<string>("UniqueId")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

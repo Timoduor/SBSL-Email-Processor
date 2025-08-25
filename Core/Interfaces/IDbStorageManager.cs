@@ -5,9 +5,11 @@ namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 
 public interface IDbStorageManager
 {
-    Task<IEnumerable<EmailFile>> GetAttachments(AttachmentType attachmentType);
+    Task<List<EmailFile>> GetAttachments(AttachmentType attachmentType);
 
-    Task CreateAttachment(EmailFile attachment);
+    Task<int> CreateAttachment(EmailFile attachment);
 
     Task<int> UpdatedAttachmentDetails(EmailFile attachment);
+
+    Task<List<Configuration>> GetConfigurations(ConfigType configType);
 }

@@ -6,6 +6,8 @@ public class EmailFile : BaseModel
 
     public byte[]? Content { get; set; }
 
+    public string UniqueId { get; set; }
+
     public string? MimeType { get; set; }
 
     public DateTime EmailReceivedDate { get; set; }
