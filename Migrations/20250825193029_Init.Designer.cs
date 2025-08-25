@@ -12,7 +12,7 @@ using SBSL.EmailFilesProcessor.Data;
 namespace SBSL.EmailFilesProcessor.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250825190822_Init")]
+    [Migration("20250825193029_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -299,11 +299,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EmailRecipient")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("EmailSender")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<bool>("FileIsValid")
