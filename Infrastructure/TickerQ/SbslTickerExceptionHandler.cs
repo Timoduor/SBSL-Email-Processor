@@ -1,7 +1,7 @@
 ﻿using TickerQ.Utilities.Enums;
 using TickerQ.Utilities.Interfaces;
 
-namespace SBSL.EmailFilesProcessor.Infrastructure
+namespace SBSL.EmailFilesProcessor.Infrastructure.TickerQ
 {
     internal class SbslTickerExceptionHandler : ITickerExceptionHandler
     {

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Infrastructure;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
+using SBSL.EmailFilesProcessor.Infrastructure.TickerQ;
 
 using Serilog;
 using Serilog.Filters;
@@ -120,6 +121,8 @@ namespace SBSL.EmailFilesProcessor
                 });
             });
 
+            _ = builder.Services.AddSignalR();
+
             WebApplication app = builder.Build();
 
             // Configure the HTTP request pipeline.
@@ -154,6 +157,8 @@ namespace SBSL.EmailFilesProcessor
             await DataSeeding.CreateDatabase(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Services.GetRequiredService<ILogger<DataSeeding>>());
 
             app.UseTickerQ();
+
+            _ = app.MapHub<TickerNotificationHub>("/background-jobs-dashboard/ticker-notification-hub");
 
             await app.RunAsync();
         }
