@@ -30,12 +30,26 @@ namespace SBSL.EmailFilesProcessor.Pages
             Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
 
             // Files processed per day (last 7 days)
-            Dashboard.FilesPerDay = await _context.EmailFiles
+            DateTime sevenDaysAgo = DateTime.UtcNow.Date.AddDays(-7);
+
+            var filesPerDayRaw = await _context.EmailFiles
+                .Where(f => f.DownloadedAt.Date >= sevenDaysAgo)
                 .GroupBy(f => f.DownloadedAt.Date)
-                .Select(g => new ChartData { Label = g.Key.ToString("MM/dd"), Value = g.Count() })
-                .OrderBy(x => x.Label)
-                .Take(7).ToListAsync();
-            ;
+                .Select(g => new
+                {
+                    Date = g.Key,
+                    Count = g.Count()
+                })
+                .OrderBy(g => g.Date)
+                .ToListAsync();
+
+            Dashboard.FilesPerDay = filesPerDayRaw
+                .Select(g => new ChartData
+                {
+                    Label = g.Date.ToString("MM/dd"),
+                    Value = g.Count
+                })
+                .ToList();
 
             // Latest 10 files
             RecentFiles = await _context.EmailFiles
