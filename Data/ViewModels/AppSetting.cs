@@ -10,6 +10,6 @@
 
         public int DeleteFilesOlderThanInDays { get; set; }
 
-        public bool QuartzTablesCreated { get; set; }
+        public bool TickerJobsCreated { get; set; }
     }
 }

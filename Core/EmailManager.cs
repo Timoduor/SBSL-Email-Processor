@@ -71,12 +71,10 @@ public class EmailManager : IEmailManager
                         ContentType = attachment.ContentType.ToString(),
                         Size = memoryStream.Length,
                         DownloadedAt = DateTime.UtcNow,
-                        Md5 = BitConverter.ToString(System.Security.Cryptography.MD5.HashData(memoryStream.ToArray())).Replace("-", "").ToLower()
+                        Md5 = BitConverter.ToString(System.Security.Cryptography.MD5.HashData(memoryStream.ToArray())).Replace("-", "").ToLowerInvariant()
                     };
 
                     //might add a check to skip already processed MessageIds or UniqueIds
-
-                    _ = await _dbStorageManager.CreateAttachment(emailFile);
 
                     unprocessedEmailFiles.Add(emailFile);
                 }

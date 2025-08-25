@@ -42,4 +42,6 @@ public class EmailFile : BaseModel
 
     public string Md5 { get; set; } = string.Empty;
 
+    public bool IsArchived { get; set; }
+
 }

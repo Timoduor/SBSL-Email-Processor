@@ -108,14 +108,14 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
             }
         }
 
-        private string[] GetUploadedFileHashes(ApplicationDbContext dbContext)
+        private string[] GetHashesToUpload(ApplicationDbContext dbContext)
         {
-            return dbContext.EmailFiles.Where(f => f.Uploaded).Select(f => f.Md5.ToLower()).ToArray();
+            return dbContext.EmailFiles.Where(f => f.FileIsValid).Select(f => f.Md5.ToLower()).ToArray();
         }
 
         private string[] GetFilesToUpload(ApplicationDbContext dbContext)
         {
-            string[] fileHashes = GetUploadedFileHashes(dbContext);
+            string[] fileHashes = GetHashesToUpload(dbContext);
 
             string[] filesInLocalRootDirectory = Directory.GetFiles(SftpConfiguration.LocalSftpRootPath, "*.*",
                                         new EnumerationOptions()
@@ -124,7 +124,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
                                             RecurseSubdirectories = true
                                         });
 
-            return filesInLocalRootDirectory.Where(f => !fileHashes.Contains(FileHelpers.GetMd5FileHash(f).ToLower())).ToArray();
+            return filesInLocalRootDirectory.Where(f => fileHashes.Contains(FileHelpers.GetMd5FileHash(f).ToLower())).ToArray();
         }
 
         private SftpConfiguration GetSftpConfiguration(ApplicationDbContext dbContext)

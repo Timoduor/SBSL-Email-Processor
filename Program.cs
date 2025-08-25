@@ -90,29 +90,6 @@ namespace SBSL.EmailFilesProcessor
 
                     efOpt.CancelMissedTickersOnAppStart();
                     efOpt.IgnoreSeedMemoryCronTickers();
-
-                    // Seed initial tickers (time-based and cron-based).
-                    //efOpt.UseTickerSeeder(
-                    //    async timeTicker =>
-                    //    {
-                    //        _ = await timeTicker.AddAsync(new TimeTicker
-                    //        {
-                    //            Id = new Guid("B840FE61-8969-4C79-B926-1904643ED6D3"),
-                    //            Function = "HeartbeatTimeTickerJob",
-                    //            ExecutionTime = DateTime.UtcNow.AddSeconds(10),
-                    //            Description = "Confirm background jobs startup"
-                    //        });
-                    //    },
-                    //    async cronTicker =>
-                    //    {
-                    //        _ = await cronTicker.AddAsync(new CronTicker
-                    //        {
-                    //            Id = new Guid("C9E198BA-0E1D-43BC-A260-8CA268AB1F82"),
-                    //            Expression = "* * * * *", // every minute
-                    //            Function = "HeartbeatCronTickerJob",
-                    //            Description = "Periodic heartbeat to confirm background jobs are running",
-                    //        });
-                    //    });
                 });
 
                 _ = opt.AddDashboard(dbopt =>

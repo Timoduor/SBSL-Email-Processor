@@ -4,6 +4,9 @@ using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
 using SBSL.EmailFilesProcessor.Data.ViewModels;
 
+using TickerQ.Utilities.Interfaces.Managers;
+using TickerQ.Utilities.Models.Ticker;
+
 namespace SBSL.EmailFilesProcessor.Data;
 
 public class DataSeeding
@@ -30,10 +33,90 @@ public class DataSeeding
             await AddBasicConfigurations(serviceScopeFactory, logger);
 
             logger.LogInformation($"Seeded initial service configurations data to database for {Program.AppName}");
+
+            await CreateDefaultTickerJobs(serviceScopeFactory, logger);
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Error creating database tables");
+        }
+    }
+
+    private static async Task CreateDefaultTickerJobs(IServiceScopeFactory serviceScopeFactory, ILogger logger)
+    {
+        using (IServiceScope scope = serviceScopeFactory.CreateScope())
+        {
+            ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            if (dbContext.Configurations.Any(c => c.Key == nameof(AppSetting.TickerJobsCreated)))
+            {
+                logger.LogInformation("Default ticker jobs already created, skipping...");
+                return;
+            }
+
+            ITimeTickerManager<TimeTicker> timeTickerManager = scope.ServiceProvider.GetRequiredService<ITimeTickerManager<TimeTicker>>();
+
+            _ = await timeTickerManager.AddAsync(new TimeTicker
+            {
+                Id = new Guid("B840FE61-8969-4C79-B926-1904643ED6D3"),
+                Function = "HeartbeatTimeTickerJob",
+                ExecutionTime = DateTime.UtcNow.AddSeconds(10),
+                Description = "Confirm background jobs startup"
+            });
+
+            //ADD CRON JOBS
+            ICronTickerManager<CronTicker> cronTickerManager = scope.ServiceProvider.GetRequiredService<ICronTickerManager<CronTicker>>();
+
+            _ = await cronTickerManager.AddAsync(new CronTicker
+            {
+                Id = new Guid("C9E198BA-0E1D-43BC-A260-8CA268AB1F82"),
+                Expression = "* * * * *", // every minute
+                Function = "HeartbeatCronTickerJob",
+                Description = "Periodic heartbeat to confirm background jobs are running",
+            });
+
+            _ = await cronTickerManager.AddAsync(new CronTicker
+            {
+                Id = new Guid("A2A90CB4-4C4D-4F7A-B3E0-A16206D6B59F"),
+                Expression = "0 0,12 * * *", // every minute
+                Function = "DatabaseBackupExecutor",
+                Description = "Periodic database backup job"
+            });
+
+            _ = await cronTickerManager.AddAsync(new CronTicker
+            {
+                Id = new Guid("5941D38F-60FF-4345-A336-872AF708C5CE"),
+                Expression = "0 */4 * * *", // every minute
+                Function = "LogsCleanupExecutor",
+                Description = "Periodic logs clean up job"
+            });
+
+            _ = await cronTickerManager.AddAsync(new CronTicker
+            {
+                Id = new Guid("97EE10B7-CED2-42A6-9A07-5A524D0E0EAB"),
+                Expression = "0 0,12 * * *", // every minute
+                Function = "FileArchiveExecutor",
+                Description = "Periodic logs clean up job"
+            });
+
+            _ = await cronTickerManager.AddAsync(new CronTicker
+            {
+                Id = new Guid("B91D7473-7B5F-45F3-8BE2-88BB6D55645E"),
+                Expression = "*/10 * * * *", // every minute
+                Function = "EmailProcessorExecutor",
+                Description = "Periodic logs clean up job"
+            });
+
+            _ = await dbContext.Configurations.AddAsync(new Configuration
+            {
+                ConfigType = ConfigType.AppSetting,
+                Key = nameof(AppSetting.TickerJobsCreated),
+                ValueType = ConfigValueType.Bool,
+                Value = bool.TrueString,
+                Description = "Indicates if the default ticker jobs have been created to avoid recreation errors"
+            });
+
+            _ = await dbContext.SaveChangesAsync();
         }
     }
 

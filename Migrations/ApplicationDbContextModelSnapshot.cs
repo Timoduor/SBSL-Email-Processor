@@ -318,6 +318,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<bool>("InvalidNotificationSent")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Md5")
                         .IsRequired()
                         .HasColumnType("text");

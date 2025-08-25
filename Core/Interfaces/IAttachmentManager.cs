@@ -9,11 +9,9 @@ public interface IAttachmentManager
 {
     Task<IEnumerable<EmailFile>> DownloadAttachments();
 
-    Task ValidateAttachment(EmailFile attachment);
+    Task ValidateAttachments(IEnumerable<EmailFile> attachment);
 
     Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments);
 
-    Task UploadValidAttachment(EmailFile attachment);
-
-    Task SaveAttachmentDetails(EmailFile attachment);
+    Task UploadValidAttachments();
 }

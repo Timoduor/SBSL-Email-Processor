@@ -1,5 +1,10 @@
 ﻿using Renci.SshNet;
 
+using SBSL.EmailFilesProcessor.Data;
+using SBSL.EmailFilesProcessor.Data.Enums;
+using SBSL.EmailFilesProcessor.Data.Models;
+using SBSL.EmailFilesProcessor.Data.ViewModels;
+
 namespace SBSL.EmailFilesProcessor.Infrastructure.Helpers
 {
     public static class SftpUploadHelpers
@@ -34,6 +39,32 @@ namespace SBSL.EmailFilesProcessor.Infrastructure.Helpers
             return false;
         }
 
+        public static SftpConfiguration GetSftpConfiguration(ApplicationDbContext dbContext)
+        {
+            IQueryable<Configuration> configs = dbContext.Configurations.Where(c => c.ConfigType == ConfigType.Sftp);
+
+            //this needs to be seeded
+            SftpConfiguration sftpConfiguration = new SftpConfiguration()
+            {
+                Host = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Host))?.Value ?? throw new Exception("SFTP HOST Configuration cannot be null!"),
+                Port = int.Parse(configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Port))?.Value ?? throw new Exception("SFTP PORT Configuration cannot be null!")),
+                Username = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Username))?.Value ?? throw new Exception("SFTP USERNAME Configuration cannot be null!"),
+                ConnectionType = (SftpConnectionType)Enum.Parse(typeof(SftpConnectionType), configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.ConnectionType))?.Value ?? "1"),
+                Password = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Password))?.Value ?? string.Empty,
+                KeyFilesPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.KeyFilesPath))?.Value ?? string.Empty,
+                LocalSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.LocalSftpRootPath))?.Value ?? throw new Exception("Local SFTP Root Files Path must be specified!"),
+                RemoteSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.RemoteSftpRootPath))?.Value ?? "/", //this is a relative path
+                UseUnicode = bool.Parse(configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.UseUnicode))?.Value ?? "0")
+            };
+
+            if (string.IsNullOrEmpty(sftpConfiguration.Password) && string.IsNullOrEmpty(sftpConfiguration.KeyFilesPath) && sftpConfiguration.ConnectionType != SftpConnectionType.None)
+            {
+                throw new Exception("Either Password or KeyFilesPath must be specified to be used for authentication");
+            }
+
+            return sftpConfiguration;
+        }
+
         private static void CreateAllDirectories(SftpClient client, string path)
         {
             client.ChangeDirectory("/");
@@ -47,7 +78,9 @@ namespace SBSL.EmailFilesProcessor.Infrastructure.Helpers
                 if (!string.IsNullOrWhiteSpace(dir))
                 {
                     if (!client.Exists(dir))
+                    {
                         client.CreateDirectory(dir);
+                    }
 
                     client.ChangeDirectory(dir);
                 }
@@ -56,5 +89,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure.Helpers
             // Going back to default directory
             client.ChangeDirectory("/");
         }
+
+
     }
 }
