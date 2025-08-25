@@ -13,10 +13,12 @@ namespace SBSL.EmailFilesProcessor.Pages
     public class DownloadedFilesModel : PageModel
     {
         private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
 
-        public DownloadedFilesModel(ApplicationDbContext context)
+        public DownloadedFilesModel(ApplicationDbContext context, IWebHostEnvironment env)
         {
             _context = context;
+            _env = env;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -41,6 +43,21 @@ namespace SBSL.EmailFilesProcessor.Pages
             EmailFiles = query
                 .OrderByDescending(e => e.DowloadedAt)
                 .ToPagedList(pageNumber, pageSize);
+        }
+
+        public IActionResult OnGetDownloadSample()
+        {
+            string filePath = Path.Combine(_env.ContentRootPath, "Downloads", "STATEMENT_TEMPLATE.ods");
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                return NotFound();
+            }
+
+            string contentType = "application/vnd.oasis.opendocument.spreadsheet";
+            string fileName = "SampleStatement.ods";
+            byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
+            return File(fileBytes, contentType, fileName);
         }
     }
 }
