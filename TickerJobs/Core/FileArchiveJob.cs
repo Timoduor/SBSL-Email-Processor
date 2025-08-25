@@ -1,4 +1,4 @@
-﻿namespace SBSL.EmailFilesProcessor.TickerJobs.System;
+﻿namespace SBSL.EmailFilesProcessor.TickerJobs.Core;
 
 public class FileArchiveJob
 {
