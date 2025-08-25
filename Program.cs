@@ -56,8 +56,17 @@ namespace SBSL.EmailFilesProcessor
 
             // Add services to the container.
             string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
             _ = builder.Services.AddDbContext<ApplicationDbContext>(options =>
-                options.UseNpgsql(connectionString));
+            {
+                _ = options.UseNpgsql(connectionString);
+                if (builder.Environment.IsDevelopment())
+                {
+                    _ = options.EnableDetailedErrors();
+                    _ = options.EnableSensitiveDataLogging();
+                }
+            });
+
             _ = builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
             _ = builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)

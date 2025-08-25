@@ -20,7 +20,7 @@ public class FileArchiveJob
         _dbStorageManager = dbStorageManager;
     }
 
-    [TickerFunction(functionName: "FileArchiveExecutor", cronExpression: "0 0,12 * * *")]
+    [TickerFunction(functionName: "FileArchiveExecutor")]
     public async Task ArchiveFiles()
     {
         // 1. Get archive days from configuration

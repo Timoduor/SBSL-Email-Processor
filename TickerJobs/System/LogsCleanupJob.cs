@@ -17,7 +17,7 @@ public class LogsCleanupJob
         ServiceScopeFactory = serviceScopeFactory;
     }
 
-    [TickerFunction(functionName: "LogsCleanupExecutor", cronExpression: "0 */4 * * *", TickerTaskPriority.Low)]//run 6 times a day
+    [TickerFunction(functionName: "LogsCleanupExecutor", TickerTaskPriority.Low)]//run 6 times a day
     public async Task Execute()
     {
         // Implementation for log cleanup

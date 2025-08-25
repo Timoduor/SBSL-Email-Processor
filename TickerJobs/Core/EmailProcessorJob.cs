@@ -17,7 +17,7 @@ public class EmailProcessorJob
         _attachmentManager = attachmentManager;
     }
 
-    [TickerFunction(functionName: "EmailProcessorExecutor", cronExpression: "*/10 * * * *", TickerTaskPriority.High)]
+    [TickerFunction(functionName: "EmailProcessorExecutor", TickerTaskPriority.High)]
     public async Task ProcessEmails()
     {
         List<EmailFile> attachments = (await _attachmentManager.DownloadAttachments())?.ToList() ?? new List<EmailFile>();
