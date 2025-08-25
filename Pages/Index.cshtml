@@ -142,7 +142,7 @@
                                     <span class="badge bg-secondary">No</span>
                                 }
                             </td>
-                            <td>@file.DowloadedAt.ToString("MM/dd/yyyy HH:mm")</td>
+                            <td>@file.DownloadedAt.ToString("MM/dd/yyyy HH:mm")</td>
                         </tr>
                     }
                 </tbody>
@@ -150,6 +150,20 @@
         </div>
     </div>
 </div>
+
+<form method="post" asp-page-handler="FetchEmails" class="mb-3">
+    <button type="submit" class="btn btn-primary">
+        📥 Fetch Emails
+    </button>
+</form>
+
+@if (TempData["FetchResult"] != null)
+{
+    <div class="alert alert-info">
+        @TempData["FetchResult"]
+    </div>
+}
+
 
 @section Scripts {
     <script src="~/vendor/chart.js/Chart.min.js"></script>

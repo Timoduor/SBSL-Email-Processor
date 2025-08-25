@@ -1,21 +1,17 @@
 using System.Globalization;
-
 using HealthChecks.UI.Client;
-
-using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-
+using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Infrastructure;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
 using SBSL.EmailFilesProcessor.Infrastructure.Messaging;
-
 using Serilog;
 using Serilog.Filters;
 using Serilog.Formatting.Display;
-
+using SBSL.EmailFilesProcessor.Config;
 using TickerQ.Dashboard.DependencyInjection;
 using TickerQ.DependencyInjection;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
@@ -29,132 +25,103 @@ namespace SBSL.EmailFilesProcessor
 
         public static async Task Main(string[] args)
         {
-            WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+            var builder = WebApplication.CreateBuilder(args);
 
+            // === Serilog setup ===
             StartupExtensions.ChangeServiceStartParams();
 
-            _ = builder.Host.UseWindowsService(config => config.ServiceName = AppName).UseSerilog((context, services, config) =>
-            {
-                _ = config.MinimumLevel.Information()
-                    .Filter.ByExcluding(Matching.FromSource("Microsoft.EntityFrameworkCore"))
-                    .Enrich.FromLogContext();
+            builder.Host.UseWindowsService(config => config.ServiceName = AppName)
+                .UseSerilog((context, services, config) =>
+                {
+                    config.MinimumLevel.Information()
+                          .Filter.ByExcluding(Matching.FromSource("Microsoft.EntityFrameworkCore"))
+                          .Enrich.FromLogContext();
 
-                //Postgres
-                string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
-                _ = config.WriteTo.PostgreSQL(connectionString: connString, tableName: "Logs", needAutoCreateTable: true, columnOptions: StartupExtensions.GetColumnWriterBases());
+                    // Postgres logging
+                    string connString = services.GetService<IConfiguration>().GetConnectionString("DefaultConnection");
+                    config.WriteTo.PostgreSQL(
+                        connectionString: connString,
+                        tableName: "Logs",
+                        needAutoCreateTable: true,
+                        columnOptions: StartupExtensions.GetColumnWriterBases());
 
-                //file
-                MessageTemplateTextFormatter formatter = new MessageTemplateTextFormatter(
-                    "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}", CultureInfo.CurrentCulture);
-                _ = config.WriteTo.File(formatter,
-                    Path.Combine(Directory.GetCurrentDirectory(),
-                        Path.Combine(StartupExtensions.GetLoggingFilesPath(), $"{DateTime.Now.ToString("yyyyMMdd")}-SBSLETL.log")));
+                    // File logging
+                    var formatter = new MessageTemplateTextFormatter(
+                        "${Timestamp} [{Level}] {Message:l}{NewLine:l}{Exception:l}",
+                        CultureInfo.CurrentCulture);
 
-                //console and debug
-                _ = config.WriteTo.Console();
-                _ = config.WriteTo.Debug();
-            });
+                    config.WriteTo.File(
+                        formatter,
+                        Path.Combine(Directory.GetCurrentDirectory(),
+                            Path.Combine(StartupExtensions.GetLoggingFilesPath(),
+                                $"{DateTime.Now:yyyyMMdd}-SBSLETL.log")));
 
-            // Add services to the container.
-            string connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
-            _ = builder.Services.AddDbContext<ApplicationDbContext>(options =>
+                    // Console & Debug
+                    config.WriteTo.Console();
+                    config.WriteTo.Debug();
+                });
+
+            // === Services ===
+            string connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
+            builder.Services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseNpgsql(connectionString));
-            _ = builder.Services.AddDatabaseDeveloperPageExceptionFilter();
+            builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            _ = builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+            builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+                    options.SignIn.RequireConfirmedAccount = true)
                 .AddEntityFrameworkStores<ApplicationDbContext>();
-            _ = builder.Services.AddRazorPages();
 
-            _ = builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme).AddNegotiate();
+            builder.Services.AddRazorPages();
+            builder.Services.AddHealthChecks();
 
-            _ = builder.Services.AddAuthorization(options =>
-            {
-                options.FallbackPolicy = options.DefaultPolicy;
-            });
+            // Infrastructure services
+            builder.Services.AddTransient<EmailSender>();
+            builder.Services.AddSingleton<SftpFileUploadManager>();
 
-            _ = builder.Services.AddHealthChecks();
+            // === Inbound Mail Config + Reader ===
+            builder.Services.Configure<InboundMailSettings>(
+                builder.Configuration.GetSection("InboundMail"));
 
-            _ = builder.Services.AddTransient<EmailSender>();
-            _ = builder.Services.AddSingleton<SftpFileUploadManager>();
+            // Register the email reader service (IMAP implementation)
+            builder.Services.AddScoped<IEmailReader, ImapEmailReader>();
 
-            _ = builder.Services.AddTickerQ(opt =>
-            {
-                // Set your class that implements ITickerExceptionHandler.  
-                opt.SetExceptionHandler<SbslTickerExceptionHandler>();
-                // Set the max thread concurrency for Ticker (default: Environment.ProcessorCount).
-                opt.SetMaxConcurrency(4);
+            // If you want strongly typed config directly available:
+            builder.Services.AddSingleton(resolver =>
+                resolver.GetRequiredService<
+                    Microsoft.Extensions.Options.IOptions<InboundMailSettings>>().Value);
 
-                opt.SetInstanceIdentifier("SbslEmailProcessor");
+            var app = builder.Build();
 
-                _ = opt.AddOperationalStore<ApplicationDbContext>(efOpt =>
-                {
-                    efOpt.UseModelCustomizerForMigrations();
-
-                    efOpt.CancelMissedTickersOnAppStart();
-                    efOpt.IgnoreSeedMemoryCronTickers();
-
-                    // Seed initial tickers (time-based and cron-based).
-                    efOpt.UseTickerSeeder(
-                        async timeTicker =>
-                        {
-                            _ = await timeTicker.AddAsync(new TimeTicker
-                            {
-                                Id = Guid.NewGuid(),
-                                Function = "BackgroundStartUpConfirmation",
-                                ExecutionTime = DateTime.UtcNow.AddSeconds(5),
-                                Description = "Confirm background service startup"
-                            });
-                        },
-                        async cronTicker =>
-                        {
-                            _ = await cronTicker.AddAsync(new CronTicker
-                            {
-                                Id = Guid.NewGuid(),
-                                Expression = "0 0 * * *", // every day at 00:00 UTC
-                                Function = "CleanupLogs"
-                            });
-                        });
-                });
-
-
-                _ = opt.AddDashboard(dbopt =>
-                {
-                    dbopt.BasePath = "/background-jobs-dashboard";
-                });
-            });
-
-            WebApplication app = builder.Build();
-
-            // Configure the HTTP request pipeline.
+            // === Middleware Pipeline ===
             if (app.Environment.IsDevelopment())
             {
-                _ = app.UseMigrationsEndPoint();
+                app.UseMigrationsEndPoint();
             }
             else
             {
-                _ = app.UseExceptionHandler("/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-                _ = app.UseHsts();
+                app.UseExceptionHandler("/Error");
+                app.UseHsts();
             }
 
-            _ = app.UseHealthChecks("/health", new HealthCheckOptions
+            app.UseHealthChecks("/health", new HealthCheckOptions
             {
                 ResponseWriter = UIResponseWriter.WriteHealthCheckUIResponse
             });
 
+            app.UseHttpsRedirection();
+            app.UseStaticFiles();
+            app.UseRouting();
+            app.UseAuthorization();
 
-            _ = app.UseHttpsRedirection();
-            _ = app.UseStaticFiles();
-            _ = app.UseRouting();
+            app.MapStaticAssets();
+            app.MapRazorPages().WithStaticAssets();
 
-            _ = app.UseAuthentication();
-            _ = app.UseAuthorization();
-
-            _ = app.MapStaticAssets();
-            _ = app.MapRazorPages()
-               .WithStaticAssets();
-
-            await DataSeeding.CreateDatabase(app.Services.GetRequiredService<IServiceScopeFactory>(), app.Services.GetRequiredService<ILogger<DataSeeding>>());
+            // === DB Seed ===
+            await DataSeeding.CreateDatabase(
+                app.Services.GetRequiredService<IServiceScopeFactory>(),
+                app.Services.GetRequiredService<ILogger<DataSeeding>>());
 
             app.UseTickerQ();
 
