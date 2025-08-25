@@ -1,27 +1,21 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
+
 using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Data.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace SBSL.EmailFilesProcessor.Pages
 {
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext _context;
-        private readonly ILogger<IndexModel> _logger;
         private readonly IEmailReader _emailReader;
 
-        public IndexModel(ApplicationDbContext context, ILogger<IndexModel> logger, IEmailReader emailReader)
+        public IndexModel(ApplicationDbContext context, IEmailReader emailReader)
         {
             _context = context;
-            _logger = logger;
             _emailReader = emailReader;
         }
 
@@ -35,19 +29,8 @@ namespace SBSL.EmailFilesProcessor.Pages
         {
             // Populate dashboard
             Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
             Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
             Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
-            Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
-=======
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
-            Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.IsValid);
-            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => !f.IsValid);
             Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
 
             // Files processed per day (last 7 days)
@@ -57,29 +40,23 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .OrderBy(x => x.Label)
                 .Take(7)
                 .ToListAsync();
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
 
             // Latest 10 files
             RecentFiles = await _context.EmailFiles
                 .OrderByDescending(f => f.DownloadedAt)
                 .Take(10)
                 .ToListAsync();
-        }
 
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
             // Files processed per day (last 7 days)
             Dashboard.FilesPerDay = (await _context.EmailFiles
-                .GroupBy(f => new {
+                .GroupBy(f => new
+                {
                     Year = f.DownloadedAt.Year,
                     Month = f.DownloadedAt.Month,
                     Day = f.DownloadedAt.Day
                 })
-                .Select(g => new {
+                .Select(g => new
+                {
                     g.Key.Year,
                     g.Key.Month,
                     g.Key.Day,
@@ -94,8 +71,6 @@ namespace SBSL.EmailFilesProcessor.Pages
                     Value = g.Count
                 })
                 .ToList();
-=======
->>>>>>> Stashed changes
 
             // Latest 10 files
             RecentFiles = await _context.EmailFiles
@@ -104,25 +79,10 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .ToListAsync();
         }
 
-<<<<<<< Updated upstream
-
-            // Latest 10 files
-            RecentFiles = await _context.EmailFiles
-                .OrderByDescending(f => f.DownloadedAt)
-                .Take(10)
-                .ToListAsync();
-        }
-
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
         // Button: Fetch Emails
         public async Task<IActionResult> OnPostFetchEmailsAsync()
         {
-            var results = await _emailReader.DownloadNewAttachmentsAsync();
+            IReadOnlyList<EmailAttachmentResult> results = await _emailReader.DownloadNewAttachmentsAsync();
             TempData["FetchResult"] = $"Fetched {results.Count} attachment(s).";
             return RedirectToPage();
         }
