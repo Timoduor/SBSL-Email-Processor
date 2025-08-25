@@ -10,7 +10,6 @@ using Microsoft.EntityFrameworkCore;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Infrastructure;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
-using SBSL.EmailFilesProcessor.Infrastructure.Messaging;
 
 using Serilog;
 using Serilog.Filters;
@@ -73,7 +72,6 @@ namespace SBSL.EmailFilesProcessor
 
             _ = builder.Services.AddHealthChecks();
 
-            _ = builder.Services.AddTransient<EmailSender>();
             _ = builder.Services.AddSingleton<SftpFileUploadManager>();
 
             _ = builder.Services.AddTickerQ(opt =>

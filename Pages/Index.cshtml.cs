@@ -1,8 +1,6 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
+﻿using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
-using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Data.Models;
 
@@ -11,12 +9,10 @@ namespace SBSL.EmailFilesProcessor.Pages
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext _context;
-        private readonly IEmailReader _emailReader;
 
-        public IndexModel(ApplicationDbContext context, IEmailReader emailReader)
+        public IndexModel(ApplicationDbContext context)
         {
             _context = context;
-            _emailReader = emailReader;
         }
 
         // Dashboard summary data
@@ -38,8 +34,8 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .GroupBy(f => f.DownloadedAt.Date)
                 .Select(g => new ChartData { Label = g.Key.ToString("MM/dd"), Value = g.Count() })
                 .OrderBy(x => x.Label)
-                .Take(7)
-                .ToListAsync();
+                .Take(7).ToListAsync();
+            ;
 
             // Latest 10 files
             RecentFiles = await _context.EmailFiles
@@ -77,14 +73,6 @@ namespace SBSL.EmailFilesProcessor.Pages
                 .OrderByDescending(f => f.DownloadedAt)
                 .Take(10)
                 .ToListAsync();
-        }
-
-        // Button: Fetch Emails
-        public async Task<IActionResult> OnPostFetchEmailsAsync()
-        {
-            IReadOnlyList<EmailAttachmentResult> results = await _emailReader.DownloadNewAttachmentsAsync();
-            TempData["FetchResult"] = $"Fetched {results.Count} attachment(s).";
-            return RedirectToPage();
         }
     }
 
