@@ -21,7 +21,6 @@ using Serilog.Formatting.Display;
 using TickerQ.Dashboard.DependencyInjection;
 using TickerQ.DependencyInjection;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
-using TickerQ.Utilities.Interfaces;
 
 namespace SBSL.EmailFilesProcessor
 {
@@ -89,7 +88,6 @@ namespace SBSL.EmailFilesProcessor
 
             _ = builder.Services.AddScoped<IAttachmentManager, AttachmentManager>();
             _ = builder.Services.AddScoped<IEmailManager, EmailManager>();
-            _ = builder.Services.AddScoped<ITickerExceptionHandler, SbslTickerExceptionHandler>();
             _ = builder.Services.AddScoped<IDbStorageManager, DbStorageManager>();
             _ = builder.Services.AddScoped<INotificationManager, NotificationManager>();
             _ = builder.Services.AddScoped<IValidationManager, ValidationManager>();
