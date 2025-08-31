@@ -26,7 +26,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
             _serviceScopeFactory = serviceScopeFactory;
         }
 
-        public async Task UploadLatestFiles()
+        public async Task UploadLatestFiles(CancellationToken cancellationToken = default)
         {
             using (IServiceScope scope = _serviceScopeFactory.CreateScope())
             {
@@ -73,7 +73,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
 
                 using (SftpClient client = new SftpClient(connectionInfo))
                 {
-                    client.Connect();
+                    await client.ConnectAsync(cancellationToken);
 
                     int count = 0;
                     int total = filesToUpload.Length;
@@ -101,7 +101,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
 
                     client.Disconnect();
 
-                    await SaveUploadedFiles(filesToSave, dbContext);
+                    await SaveUploadedFiles(filesToSave, dbContext, cancellationToken);
 
                     _logger.LogInformation($"Finished uploading {filesToSave.Count} of {filesToUpload.Length} files to SFTP server");
                 }
@@ -153,7 +153,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
             return sftpConfiguration;
         }
 
-        private async Task SaveUploadedFiles(List<string> filePaths, ApplicationDbContext dbContext)
+        private async Task SaveUploadedFiles(List<string> filePaths, ApplicationDbContext dbContext, CancellationToken cancellationToken = default)
         {
             foreach (string filePath in filePaths)
             {
@@ -170,7 +170,7 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
                 }
             }
 
-            _ = await dbContext.SaveChangesAsync();
+            _ = await dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }

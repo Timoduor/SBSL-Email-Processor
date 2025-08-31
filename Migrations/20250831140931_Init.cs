@@ -110,6 +110,7 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     FileName = table.Column<string>(type: "text", nullable: false),
                     EmailSender = table.Column<string>(type: "text", nullable: true),
                     EmailRecipient = table.Column<string>(type: "text", nullable: true),
+                    EmailSubject = table.Column<string>(type: "text", nullable: true),
                     FilePath = table.Column<string>(type: "text", nullable: false),
                     FileIsValidated = table.Column<bool>(type: "boolean", nullable: false),
                     FileIsValid = table.Column<bool>(type: "boolean", nullable: false),

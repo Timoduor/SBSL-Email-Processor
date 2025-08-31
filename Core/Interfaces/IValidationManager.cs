@@ -5,5 +5,5 @@ namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 
 public interface IValidationManager
 {
-    Task<ValidationResult> ValidateEmailFile(EmailFile emailFile);
+    Task<ValidationResult> ValidateEmailFile(EmailFile emailFile, CancellationToken cancellationToken = default);
 }

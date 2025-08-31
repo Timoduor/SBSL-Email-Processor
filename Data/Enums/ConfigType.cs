@@ -6,5 +6,7 @@ public enum ConfigType
     Database,
     Smtp,
     Imap,
+    Ews,
+    Graph,
     Sftp
 }

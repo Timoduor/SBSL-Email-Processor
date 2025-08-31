@@ -6,7 +6,9 @@ namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 
 public interface IEmailManager
 {
-    Task<List<EmailFile>> ReadEmailAsync();
+    Task<List<EmailFile>> ReadEmailWithImapAsync(CancellationToken cancellationToken = default);
 
-    Task SendEmailAsync(MailMessage message);
+    Task<List<EmailFile>> ReadEmailsWithGraphAsync(CancellationToken cancellationToken = default);
+
+    Task SendEmailAsync(MailMessage message, CancellationToken cancellationToken = default);
 }

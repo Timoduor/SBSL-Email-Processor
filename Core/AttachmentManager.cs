@@ -1,4 +1,5 @@
 ﻿using SBSL.EmailFilesProcessor.Core.Interfaces;
+using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
 using SBSL.EmailFilesProcessor.Data.ViewModels;
 
@@ -24,15 +25,29 @@ public class AttachmentManager : IAttachmentManager
         _sftpUploaderManager = sftpUploaderManager;
     }
 
-    public async Task<IEnumerable<EmailFile>> DownloadAttachments()
+    public async Task<IEnumerable<EmailFile>> DownloadAttachments(CancellationToken cancellationToken = default)
     {
         // Read new email attachments from the email source
-        List<EmailFile> emailFiles = await _emailManager.ReadEmailAsync();
+        List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Imap, cancellationToken);
 
-        if (emailFiles == null || emailFiles.Count == 0)
+        IncomingEmailConnectionType connectionType = (IncomingEmailConnectionType)Enum.Parse(typeof(IncomingEmailConnectionType), configurations.First(c => c.Key == "ImapConnectionType").Value);
+
+        List<EmailFile> emailFiles = new List<EmailFile>();
+
+        switch (connectionType)
+        {
+            case IncomingEmailConnectionType.Imap:
+                emailFiles = await _emailManager.ReadEmailWithImapAsync(cancellationToken);
+                break;
+            case IncomingEmailConnectionType.Graph:
+                emailFiles = await _emailManager.ReadEmailsWithGraphAsync(cancellationToken);
+                break;
+        }
+
+        if (emailFiles.Count == 0)
         {
             _logger.LogInformation("No new email attachments found.");
-            return Enumerable.Empty<EmailFile>();
+            return emailFiles;
         }
 
         List<EmailFile> savedFiles = new List<EmailFile>();
@@ -40,7 +55,7 @@ public class AttachmentManager : IAttachmentManager
         foreach (EmailFile emailFile in emailFiles)
         {
             // Save each attachment details to the database
-            _ = await _dbStorageManager.CreateAttachment(emailFile);
+            _ = await _dbStorageManager.CreateAttachment(emailFile, cancellationToken);
 
             savedFiles.Add(emailFile);
         }
@@ -50,7 +65,7 @@ public class AttachmentManager : IAttachmentManager
         return savedFiles;
     }
 
-    public async Task ValidateAttachments(IEnumerable<EmailFile> attachments)
+    public async Task ValidateAttachments(IEnumerable<EmailFile> attachments, CancellationToken cancellationToken = default)
     {
         if (attachments == null)
         {
@@ -60,7 +75,7 @@ public class AttachmentManager : IAttachmentManager
         foreach (EmailFile attachment in attachments)
         {
             // Validate the attachment using the validation manager
-            ValidationResult validationResult = await _validationManager.ValidateEmailFile(attachment);
+            ValidationResult validationResult = await _validationManager.ValidateEmailFile(attachment, cancellationToken);
 
             attachment.FileIsValidated = true;
             attachment.ValidatedAt = DateTime.UtcNow;
@@ -79,13 +94,13 @@ public class AttachmentManager : IAttachmentManager
             }
 
             // Update the attachment details in the database
-            _ = await _dbStorageManager.UpdatedAttachmentDetails(attachment);
+            _ = await _dbStorageManager.UpdatedAttachmentDetails(attachment, cancellationToken);
 
             _logger.LogInformation("Attachment {FileName} validated. IsValid: {IsValid}", attachment.FileName, attachment.FileIsValid);
         }
     }
 
-    public async Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments)
+    public async Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments, CancellationToken cancellationToken = default)
     {
         if (invalidAttachments == null)
         {
@@ -110,16 +125,16 @@ public class AttachmentManager : IAttachmentManager
 
                 // Mark as notified and update in the database
                 attachment.InvalidNotificationSent = true;
-                _ = await _dbStorageManager.UpdatedAttachmentDetails(attachment);
+                _ = await _dbStorageManager.UpdatedAttachmentDetails(attachment, cancellationToken);
 
                 _logger.LogInformation("Invalid attachment notification sent for {FileName}.", attachment.FileName);
             }
         }
     }
 
-    public async Task UploadValidAttachments()
+    public async Task UploadValidAttachments(CancellationToken cancellationToken = default)
     {
-        await _sftpUploaderManager.UploadValidFiles();
+        await _sftpUploaderManager.UploadValidFiles(cancellationToken);
     }
 
 }

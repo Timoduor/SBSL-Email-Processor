@@ -17,7 +17,7 @@ public class ValidationManager : IValidationManager
         { "INVOICE AMOUNT", typeof(decimal) }
     };
 
-    public async Task<ValidationResult> ValidateEmailFile(EmailFile emailFile)
+    public async Task<ValidationResult> ValidateEmailFile(EmailFile emailFile, CancellationToken cancellationToken = default)
     {
         ValidationResult result = new ValidationResult { IsValid = true, Errors = new List<string>() };
 

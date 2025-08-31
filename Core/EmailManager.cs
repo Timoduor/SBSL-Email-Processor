@@ -1,17 +1,22 @@
 ﻿
 using System.Net;
 using System.Net.Mail;
+using System.Security;
 
 using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Search;
 using MailKit.Security;
 
+using Microsoft.Identity.Client;
+
 using MimeKit;
 
 using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
+
+using Task = System.Threading.Tasks.Task;
 
 namespace SBSL.EmailFilesProcessor.Core;
 
@@ -27,15 +32,59 @@ public class EmailManager : IEmailManager
     }
 
 
-    public async Task<List<EmailFile>> ReadEmailAsync()
+    public async Task<List<EmailFile>> ReadEmailWithImapAsync(CancellationToken cancellationToken = default)
     {
-        ImapClient incomingClient = await GetImapIncomingClient();
+        List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Imap, cancellationToken);
+
+        string imapHost = configurations.First(c => c.Key == "ImapHost").Value;
+        int imapPort = int.Parse(configurations.First(c => c.Key == "ImapPort").Value);
+        string emailUser = configurations.First(c => c.Key == "ImapEmailUser").Value;
+        string emailPass = configurations.First(c => c.Key == "ImapEmailPass").Value;
+        string tenantId = configurations.First(c => c.Key == "ImapTenantId").Value;
+        string clientId = configurations.First(c => c.Key == "ImapClientId").Value;
+
+        string[] scopes = new[] { "https://outlook.office.com/IMAP.AccessAsUser.All" }; // Example scopes
+
+        string authority = $"https://login.microsoftonline.com/{tenantId}";
+
+
+        CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+
+        IPublicClientApplication app = PublicClientApplicationBuilder.Create(clientId)
+            .WithAuthority(authority)
+            .Build();
+
+        IEnumerable<IAccount> accounts = await app.GetAccountsAsync();
+
+        AuthenticationResult result = null;
+        if (accounts.Any())
+        {
+            result = await app.AcquireTokenSilent(scopes, accounts.FirstOrDefault())
+                .ExecuteAsync(cts.Token);
+        }
+        else
+        {
+            SecureString securePassword = new SecureString();
+            foreach (char c in emailPass)        // you should fetch the password keystroke
+            {
+                securePassword.AppendChar(c);  // by keystroke
+            }
+
+            result = await app.AcquireTokenByUsernamePassword(scopes,
+                    emailUser,
+                    securePassword)
+                .ExecuteAsync(cts.Token);
+        }
+
+        ImapClient incomingClient = new ImapClient();
+        await incomingClient.ConnectAsync(imapHost, imapPort, SecureSocketOptions.SslOnConnect, cancellationToken);
+        await incomingClient.AuthenticateAsync(emailUser, result.AccessToken, cancellationToken);
 
         IMailFolder inbox = incomingClient.Inbox;
 
-        _ = await inbox.OpenAsync(FolderAccess.ReadWrite);
+        _ = await inbox.OpenAsync(FolderAccess.ReadWrite, cancellationToken);
 
-        IList<UniqueId> uids = await inbox.SearchAsync(SearchQuery.NotSeen);
+        IList<UniqueId> uids = await inbox.SearchAsync(SearchQuery.NotSeen, cancellationToken);
 
         _logger.LogInformation($"Found {uids.Count} new unseen emails.");
 
@@ -48,7 +97,7 @@ public class EmailManager : IEmailManager
 
         foreach (UniqueId uid in uids)
         {
-            MimeMessage message = await inbox.GetMessageAsync(uid);
+            MimeMessage message = await inbox.GetMessageAsync(uid, cancellationToken);
 
             // Download and save attachments
             foreach (MimeEntity? attachment in message.Attachments)
@@ -56,11 +105,12 @@ public class EmailManager : IEmailManager
                 if (attachment is MimePart mimePart)
                 {
                     using MemoryStream memoryStream = new MemoryStream();
-                    await mimePart.Content.DecodeToAsync(memoryStream);
+                    await mimePart.Content.DecodeToAsync(memoryStream, cancellationToken);
 
                     EmailFile emailFile = new EmailFile
                     {
                         EmailMessageId = message.MessageId,
+                        EmailSubject = message.Subject,
                         UniqueId = uid.ToString(),
                         Content = memoryStream.ToArray(),
                         MimeType = mimePart.ContentType.MimeType,
@@ -81,7 +131,7 @@ public class EmailManager : IEmailManager
             }
 
             // Optionally mark as seen
-            await inbox.AddFlagsAsync(uid, MessageFlags.Seen, true);
+            await inbox.AddFlagsAsync(uid, MessageFlags.Seen, true, cancellationToken);
         }
 
         _logger.LogInformation($"Fetched {unprocessedEmailFiles.Count} new email attachments.");
@@ -89,42 +139,32 @@ public class EmailManager : IEmailManager
         return unprocessedEmailFiles;
     }
 
-    public async Task SendEmailAsync(MailMessage message)
+    public Task<List<EmailFile>> ReadEmailsWithGraphAsync(CancellationToken cancellationToken = default)
     {
-        SmtpClient outgoingClient = await GetSmtpOutgoingClient();
+        //https://learn.microsoft.com/en-us/graph/api/resources/mail-api-overview?view=graph-rest-1.0
+        throw new NotImplementedException();
+    }
 
-        await outgoingClient.SendMailAsync(message);
+    public async Task SendEmailAsync(MailMessage message, CancellationToken cancellationToken = default)
+    {
+        SmtpClient outgoingClient = await GetSmtpOutgoingClient(cancellationToken);
+
+        await outgoingClient.SendMailAsync(message, cancellationToken);
 
         _logger.LogInformation($"Sent email to {message.To}.");
     }
 
-
-    private async Task<ImapClient> GetImapIncomingClient()
+    private async Task<SmtpClient> GetSmtpOutgoingClient(CancellationToken cancellationToken = default)
     {
-        List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Imap);
+        List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Smtp, cancellationToken);
 
-        string ImapHost = configurations.First(c => c.Key == "ImapHost").Value;
-        int ImapPort = int.Parse(configurations.First(c => c.Key == "ImapPort").Value);
-        string EmailUser = configurations.First(c => c.Key == "ImapEmailUser").Value;
-        string EmailPass = configurations.First(c => c.Key == "ImapEmailPass").Value;
+        string smtpHost = configurations.First(c => c.Key == "SmtpHost").Value;
+        int smtpPort = int.Parse(configurations.First(c => c.Key == "SmtpPort").Value);
+        string emailUser = configurations.First(c => c.Key == "SmtpEmailUser").Value;
+        string emailPass = configurations.First(c => c.Key == "SmtpEmailPass").Value;
 
-        ImapClient client = new ImapClient();
-        await client.ConnectAsync(ImapHost, ImapPort, SecureSocketOptions.SslOnConnect);
-        await client.AuthenticateAsync(EmailUser, EmailPass);
-        return client;
-    }
-
-    private async Task<SmtpClient> GetSmtpOutgoingClient()
-    {
-        List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Smtp);
-
-        string SmtpHost = configurations.First(c => c.Key == "SmtpHost").Value;
-        int SmtpPort = int.Parse(configurations.First(c => c.Key == "SmtpPort").Value);
-        string EmailUser = configurations.First(c => c.Key == "SmtpEmailUser").Value;
-        string EmailPass = configurations.First(c => c.Key == "SmtpEmailPass").Value;
-
-        SmtpClient client = new SmtpClient(SmtpHost, SmtpPort);
-        client.Credentials = new NetworkCredential(EmailUser, EmailPass);
+        SmtpClient client = new SmtpClient(smtpHost, smtpPort);
+        client.Credentials = new NetworkCredential(emailUser, emailPass);
 
         return client;
     }

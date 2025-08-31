@@ -18,6 +18,8 @@ public class EmailFile : BaseModel
 
     public string? EmailRecipient { get; set; }
 
+    public string? EmailSubject { get; set; }
+
     public string FilePath { get; set; } = string.Empty;
 
     public bool FileIsValidated { get; set; }

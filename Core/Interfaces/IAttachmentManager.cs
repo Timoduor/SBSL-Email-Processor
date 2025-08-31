@@ -7,11 +7,11 @@ namespace SBSL.EmailFilesProcessor.Core.Interfaces;
 /// </summary>
 public interface IAttachmentManager
 {
-    Task<IEnumerable<EmailFile>> DownloadAttachments();
+    Task<IEnumerable<EmailFile>> DownloadAttachments(CancellationToken cancellationToken = default);
 
-    Task ValidateAttachments(IEnumerable<EmailFile> attachment);
+    Task ValidateAttachments(IEnumerable<EmailFile> attachment, CancellationToken cancellationToken = default);
 
-    Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments);
+    Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments, CancellationToken cancellationToken = default);
 
-    Task UploadValidAttachments();
+    Task UploadValidAttachments(CancellationToken cancellationToken = default);
 }

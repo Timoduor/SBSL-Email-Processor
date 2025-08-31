@@ -301,6 +301,9 @@ namespace SBSL.EmailFilesProcessor.Migrations
                     b.Property<string>("EmailSender")
                         .HasColumnType("text");
 
+                    b.Property<string>("EmailSubject")
+                        .HasColumnType("text");
+
                     b.Property<bool>("FileIsValid")
                         .HasColumnType("boolean");
 

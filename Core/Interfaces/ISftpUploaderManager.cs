@@ -2,5 +2,5 @@
 
 public interface ISftpUploaderManager
 {
-    Task UploadValidFiles();
+    Task UploadValidFiles(CancellationToken cancellationToken = default);
 }

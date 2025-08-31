@@ -19,7 +19,7 @@ namespace SBSL.EmailFilesProcessor.Core
             _env = env;
         }
 
-        public async Task NotifyInvalidAttachment(EmailFile attachment, ValidationResult result)
+        public async Task NotifyInvalidAttachment(EmailFile attachment, ValidationResult result, CancellationToken cancellationToken = default)
         {
             // Only notify if sender is available
             if (string.IsNullOrWhiteSpace(attachment.EmailSender))
@@ -57,7 +57,7 @@ namespace SBSL.EmailFilesProcessor.Core
                 message.From = new MailAddress(attachment.EmailRecipient);
             }
 
-            await _emailManager.SendEmailAsync(message);
+            await _emailManager.SendEmailAsync(message, cancellationToken);
 
             _logger.LogInformation($"Sent invalid attachment notification to {attachment.EmailSender} for file {attachment.FileName}.");
         }
