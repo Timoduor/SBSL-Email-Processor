@@ -78,7 +78,7 @@ public class EmailManager : IEmailManager
 
         ImapClient incomingClient = new ImapClient();
         await incomingClient.ConnectAsync(imapHost, imapPort, SecureSocketOptions.SslOnConnect, cancellationToken);
-        await incomingClient.AuthenticateAsync(emailUser, result.AccessToken, cancellationToken);
+        await incomingClient.AuthenticateAsync(new SaslMechanismOAuth2(emailUser, result.AccessToken), cancellationToken);
 
         IMailFolder inbox = incomingClient.Inbox;
 
