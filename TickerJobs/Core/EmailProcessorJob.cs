@@ -24,33 +24,35 @@ public class EmailProcessorJob
 
         if (!attachments.Any())
         {
-            _logger.LogInformation("No attachments found to process.");
             return;
         }
 
         // Step 2: Validate all attachments
         await _attachmentManager.ValidateAttachments(attachments);
 
-        // Step 3: Notify for invalid attachments
+        // ✅ For UI: all invalid files
         List<EmailFile> invalidAttachments = attachments
-            .Where(a => a.FileIsValidated && !a.FileIsValid && !a.InvalidNotificationSent)
+            .Where(a => a.FileIsValidated && !a.FileIsValid)
             .ToList();
 
-        if (invalidAttachments.Any())
+        // ✅ For notifications: only those not yet notified
+        List<EmailFile> toNotify = invalidAttachments
+            .Where(a => !a.InvalidNotificationSent)
+            .ToList();
+
+        if (toNotify.Any())
         {
-            await _attachmentManager.SendNotificationsForInvalidAttachments(invalidAttachments);
+            await _attachmentManager.SendNotificationsForInvalidAttachments(toNotify);
         }
 
-        // Step 4: Upload valid attachments
+        // ✅ For valid uploads
         List<EmailFile> validAttachments = attachments
             .Where(a => a.FileIsValidated && a.FileIsValid && !a.Uploaded)
             .ToList();
 
+        // Logging/UI numbers now correct
         _logger.LogInformation("Email processing completed. {ValidCount} valid, {InvalidCount} invalid attachments processed.",
             validAttachments.Count, invalidAttachments.Count);
 
-        await _attachmentManager.UploadValidAttachments();
-
-        _logger.LogInformation("Valid attachments uploaded!");
     }
 }

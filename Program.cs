@@ -1,23 +1,20 @@
-using System.Globalization;
-
-using HealthChecks.UI.Client;
-
+﻿using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Hosting.StaticWebAssets;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.StaticWebAssets;
 using Microsoft.EntityFrameworkCore;
-
 using SBSL.EmailFilesProcessor.Core;
 using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Infrastructure;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
 using SBSL.EmailFilesProcessor.Infrastructure.TickerQ;
-
 using Serilog;
 using Serilog.Filters;
 using Serilog.Formatting.Display;
-
+using System.Globalization;
 using TickerQ.Dashboard.DependencyInjection;
 using TickerQ.DependencyInjection;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
@@ -33,6 +30,18 @@ namespace SBSL.EmailFilesProcessor
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
             StartupExtensions.ChangeServiceStartParams();
+
+            // ✅ Tell Kestrel to use settings from appsettings.json
+            builder.WebHost.ConfigureKestrel((context, options) =>
+            {
+                options.Configure(context.Configuration.GetSection("Kestrel"));
+            });
+
+            // ✅ Configure Windows Service
+            builder.Host.UseWindowsService(config =>
+            {
+                config.ServiceName = AppName;
+            });
 
             _ = builder.Host.UseWindowsService(config => config.ServiceName = AppName).UseSerilog((context, services, config) =>
             {
@@ -114,11 +123,16 @@ namespace SBSL.EmailFilesProcessor
                 {
                     dbopt.BasePath = "/background-jobs-dashboard";
                 });
+
+
             });
 
             _ = builder.Services.AddSignalR();
 
             WebApplication app = builder.Build();
+
+            // ✅ Enable static web assets (very important for serving Chart.js and other vendor libs)
+            StaticWebAssetsLoader.UseStaticWebAssets(app.Environment, app.Configuration);
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())

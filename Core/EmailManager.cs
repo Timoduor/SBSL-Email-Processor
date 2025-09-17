@@ -36,12 +36,22 @@ public class EmailManager : IEmailManager
     {
         List<Configuration> configurations = await _dbStorageManager.GetConfigurations(ConfigType.Imap, cancellationToken);
 
-        string imapHost = configurations.First(c => c.Key == "ImapHost").Value;
-        int imapPort = int.Parse(configurations.First(c => c.Key == "ImapPort").Value);
-        string emailUser = configurations.First(c => c.Key == "ImapEmailUser").Value;
-        string emailPass = configurations.First(c => c.Key == "ImapEmailPass").Value;
-        string tenantId = configurations.First(c => c.Key == "ImapTenantId").Value;
-        string clientId = configurations.First(c => c.Key == "ImapClientId").Value;
+        string imapHost = configurations.FirstOrDefault(c => c.Key == "ImapHost").Value;
+        // int imapPort = int.Parse(configurations.FirstOrDefault(c => c.Key == "ImapPort").Value);
+        string imapPortString = configurations.FirstOrDefault(c => c.Key == "ImapPort")?.Value;
+        string emailUser = configurations.FirstOrDefault(c => c.Key == "ImapEmailUser").Value;
+        string emailPass = configurations.FirstOrDefault(c => c.Key == "ImapEmailPass").Value;
+        string tenantId = configurations.FirstOrDefault(c => c.Key == "ImapTenantId").Value;
+        string clientId = configurations.FirstOrDefault(c => c.Key == "ImapClientId").Value;
+
+        if (string.IsNullOrWhiteSpace(imapHost) || string.IsNullOrWhiteSpace(imapPortString) &&
+        string.IsNullOrWhiteSpace(emailUser) || string.IsNullOrWhiteSpace(emailPass))
+        {
+            _logger.LogError("❌ Missing critical IMAP configuration values.");
+            return new List<EmailFile>();
+        }
+
+        int imapPort = int.Parse(imapPortString);
 
         string[] scopes = new[] { "https://outlook.office.com/IMAP.AccessAsUser.All" }; // Example scopes
 
@@ -69,7 +79,7 @@ public class EmailManager : IEmailManager
             {
                 securePassword.AppendChar(c);  // by keystroke
             }
-
+            
             result = await app.AcquireTokenByUsernamePassword(scopes,
                     emailUser,
                     securePassword)
@@ -86,10 +96,14 @@ public class EmailManager : IEmailManager
 
         IList<UniqueId> uids = await inbox.SearchAsync(SearchQuery.NotSeen, cancellationToken);
 
+        // 🔥 Added debug log to confirm IMAP is working
+        _logger.LogInformation("📥 IMAP Search found {Count} unseen messages.", uids.Count);
+
         _logger.LogInformation($"Found {uids.Count} new unseen emails.");
 
         if (uids.Count == 0)
         {
+            _logger.LogInformation("📭 No unseen emails found. Skipping attachment download.");
             return new List<EmailFile>();
         }
 
@@ -134,7 +148,7 @@ public class EmailManager : IEmailManager
             await inbox.AddFlagsAsync(uid, MessageFlags.Seen, true, cancellationToken);
         }
 
-        _logger.LogInformation($"Fetched {unprocessedEmailFiles.Count} new email attachments.");
+      //  _logger.LogInformation($"Fetched {unprocessedEmailFiles.Count} new email attachments.");
 
         return unprocessedEmailFiles;
     }
@@ -151,7 +165,7 @@ public class EmailManager : IEmailManager
 
         await outgoingClient.SendMailAsync(message, cancellationToken);
 
-        _logger.LogInformation($"Sent email to {message.To}.");
+       // _logger.LogInformation($"Sent email to {message.To}.");
     }
 
     private async Task<SmtpClient> GetSmtpOutgoingClient(CancellationToken cancellationToken = default)
@@ -163,9 +177,13 @@ public class EmailManager : IEmailManager
         string emailUser = configurations.First(c => c.Key == "SmtpEmailUser").Value;
         string emailPass = configurations.First(c => c.Key == "SmtpEmailPass").Value;
 
-        SmtpClient client = new SmtpClient(smtpHost, smtpPort);
-        client.Credentials = new NetworkCredential(emailUser, emailPass);
+        var client = new SmtpClient(smtpHost, smtpPort)
+        {
+            Credentials = new NetworkCredential(emailUser, emailPass),
+            EnableSsl = true   // 🔥 this forces STARTTLS
+        };
 
         return client;
     }
+
 }

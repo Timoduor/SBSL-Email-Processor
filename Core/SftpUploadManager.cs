@@ -17,8 +17,8 @@ public class SftpUploadManager : ISftpUploaderManager
 
     public async Task UploadValidFiles(CancellationToken cancellationToken = default)
     {
-        await _fileUploader.UploadLatestFiles(cancellationToken);
+        await _fileUploader.UploadValidFiles(cancellationToken);
 
-        _logger.LogInformation("SftpUploadManager: Uploaded Valid Files!.");
+       
     }
 }

@@ -26,7 +26,18 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <None Remove="Downloads\STATEMENT_TEMPLATE.ods" />
+	  <None Remove="STATEMENT_TEMPLATE.ods" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Downloads\STATEMENT_TEMPLATE.ods">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</Content>
 		<Content Include="sbsl.ico" />
+		<Content Include="STATEMENT_TEMPLATE.ods">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</Content>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -74,12 +85,6 @@
 			<Pack>True</Pack>
 			<PackagePath>\</PackagePath>
 		</None>
-	</ItemGroup>
-
-	<ItemGroup>
-	  <None Update="Downloads\STATEMENT_TEMPLATE.ods">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </None>
 	</ItemGroup>
 
 </Project>

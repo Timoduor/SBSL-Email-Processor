@@ -1,7 +1,5 @@
 ﻿using System.Text;
-
 using Renci.SshNet;
-
 using SBSL.EmailFilesProcessor.Data;
 using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
@@ -26,84 +24,85 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
             _serviceScopeFactory = serviceScopeFactory;
         }
 
-        public async Task UploadLatestFiles(CancellationToken cancellationToken = default)
+        public async Task UploadValidFiles(CancellationToken cancellationToken = default)
         {
-            using (IServiceScope scope = _serviceScopeFactory.CreateScope())
+            using (var scope = _serviceScopeFactory.CreateScope())
             {
-                ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
+                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
                 SftpConfiguration = GetSftpConfiguration(dbContext);
 
-                string[] filesToUpload = GetFilesToUpload(dbContext);
+                _logger.LogInformation("LocalSftpRootPath: {Path}", SftpConfiguration.LocalSftpRootPath);
 
+                string[] filesToUpload = GetFilesToUpload(dbContext);
                 List<string> filesToSave = new List<string>();
 
-                Renci.SshNet.ConnectionInfo? connectionInfo = null;
+                var connectionInfo = new Renci.SshNet.ConnectionInfo(
+                    SftpConfiguration.Host,
+                    SftpConfiguration.Port,
+                    SftpConfiguration.Username,
+                    new PasswordAuthenticationMethod(SftpConfiguration.Username, SftpConfiguration.Password)
+                );
 
-                switch (SftpConfiguration.ConnectionType)
+                using (var sftp = new SftpClient(connectionInfo))
                 {
-                    case SftpConnectionType.Password:
-                        {
-                            connectionInfo = new Renci.SshNet.ConnectionInfo(SftpConfiguration.Host, SftpConfiguration.Port, SftpConfiguration.Username,
-                                new PasswordAuthenticationMethod(SftpConfiguration.Username, SftpConfiguration.Password));
-
-                            break;
-                        }
-
-                    case SftpConnectionType.KeyFiles:
-                        {
-                            PrivateKeyFile[] keyFiles = Directory.GetFiles(SftpConfiguration.KeyFilesPath).Select(f => new PrivateKeyFile(f)).ToArray();
-
-                            connectionInfo = new Renci.SshNet.ConnectionInfo(SftpConfiguration.Host, SftpConfiguration.Port, SftpConfiguration.Username,
-                                new PrivateKeyAuthenticationMethod(SftpConfiguration.Username, keyFiles));
-
-                            break;
-                        }
-                    default:
-                        {
-                            connectionInfo = new Renci.SshNet.ConnectionInfo(SftpConfiguration.Host, SftpConfiguration.Port, SftpConfiguration.Username,
-                                new NoneAuthenticationMethod(SftpConfiguration.Username));
-
-                            break;
-                        }
-                }
-
-                connectionInfo.Timeout = TimeSpan.FromSeconds(30);
-                connectionInfo.Encoding = SftpConfiguration.UseUnicode ? Encoding.Unicode : Encoding.UTF8;
-
-                using (SftpClient client = new SftpClient(connectionInfo))
-                {
-                    await client.ConnectAsync(cancellationToken);
-
-                    int count = 0;
-                    int total = filesToUpload.Length;
-
-                    foreach (string file in filesToUpload)
+                    try
                     {
-                        try
+                        sftp.Connect();
+                        _logger.LogInformation("Connected to SFTP server {Host}:{Port}", SftpConfiguration.Host, SftpConfiguration.Port);
+
+                        foreach (string file in filesToUpload)
                         {
-                            string fileName = Path.GetFileName(file);
-
-                            string remotePath = Path.Combine(SftpConfiguration.RemoteSftpRootPath, fileName);
-
-                            if (SftpUploadHelpers.UploadFile(file, remotePath, client, _logger))
+                            try
                             {
+                                string fileName = Path.GetFileName(file);
+
+                                // Ensure "Validated" root folder exists remotely
+                                string remoteValidatedRoot = $"{SftpConfiguration.RemoteSftpRootPath.TrimEnd('/')}/Validated";
+                                CreateRemoteDirectoryRecursive(sftp, remoteValidatedRoot);
+
+                                // Final remote path with file name
+                                string remotePath = $"{remoteValidatedRoot}/{fileName}";
+
+                                using (var fs = new FileStream(file, FileMode.Open))
+                                {
+                                    sftp.UploadFile(fs, remotePath, true);
+                                }
+
                                 filesToSave.Add(file);
+                               // _logger.LogInformation("Uploaded file [{File}] to [{Remote}] successfully!", file, remotePath);
+                            }
+                            catch (Exception ex)
+                            {
+                              //  _logger.LogError(ex, "Error uploading file: {File}", file);
                             }
                         }
-                        catch (Exception ex)
-                        {
-                            _logger.LogError(ex, $"Error uploading file: {file} to SFTP server");
-                        }
 
-                        count++;
+                        sftp.Disconnect();
                     }
+                    catch (Exception ex)
+                    {
+                      //  _logger.LogError(ex, "Error connecting or uploading to SFTP server.");
+                    }
+                }
 
-                    client.Disconnect();
+                await SaveUploadedFiles(filesToSave, dbContext, cancellationToken);
+                _logger.LogInformation("Finished uploading {Uploaded}/{Total} files to SFTP server", filesToSave.Count, filesToUpload.Length);
+            }
+        }
 
-                    await SaveUploadedFiles(filesToSave, dbContext, cancellationToken);
+        // Recursively create remote directories if missing
+        private void CreateRemoteDirectoryRecursive(SftpClient sftp, string path)
+        {
+            var parts = path.Trim('/').Split('/');
+            string current = "";
 
-                    _logger.LogInformation($"Finished uploading {filesToSave.Count} of {filesToUpload.Length} files to SFTP server");
+            foreach (var part in parts)
+            {
+                current += "/" + part;
+                if (!sftp.Exists(current))
+                {
+                    sftp.CreateDirectory(current);
+                    _logger.LogInformation("Created remote directory: {Dir}", current);
                 }
             }
         }
@@ -118,36 +117,51 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
             string[] fileHashes = GetHashesToUpload(dbContext);
 
             string[] filesInLocalRootDirectory = Directory.GetFiles(SftpConfiguration.LocalSftpRootPath, "*.*",
-                                        new EnumerationOptions()
-                                        {
-                                            MatchCasing = MatchCasing.CaseInsensitive,
-                                            RecurseSubdirectories = true
-                                        });
+                new EnumerationOptions()
+                {
+                    MatchCasing = MatchCasing.CaseInsensitive,
+                    RecurseSubdirectories = true
+                });
 
-            return filesInLocalRootDirectory.Where(f => fileHashes.Contains(FileHelpers.GetMd5FileHash(f).ToLower())).ToArray();
+            return filesInLocalRootDirectory
+                .Where(f => fileHashes.Contains(FileHelpers.GetMd5FileHash(f).ToLower()))
+                .ToArray();
         }
 
         private SftpConfiguration GetSftpConfiguration(ApplicationDbContext dbContext)
         {
             IQueryable<Configuration> configs = dbContext.Configurations.Where(c => c.ConfigType == ConfigType.Sftp);
 
-            //this needs to be seeded
             SftpConfiguration sftpConfiguration = new SftpConfiguration()
             {
-                Host = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Host))?.Value ?? throw new Exception("SFTP HOST Configuration cannot be null!"),
-                Port = int.Parse(configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Port))?.Value ?? throw new Exception("SFTP PORT Configuration cannot be null!")),
-                Username = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Username))?.Value ?? throw new Exception("SFTP USERNAME Configuration cannot be null!"),
-                ConnectionType = (SftpConnectionType)Enum.Parse(typeof(SftpConnectionType), configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.ConnectionType))?.Value ?? "1"),
+                Host = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Host))?.Value
+                    ?? throw new Exception("SFTP HOST Configuration cannot be null!"),
+                Port = int.Parse(configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Port))?.Value
+                    ?? throw new Exception("SFTP PORT Configuration cannot be null!")),
+                Username = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Username))?.Value
+                    ?? throw new Exception("SFTP USERNAME Configuration cannot be null!"),
+                ConnectionType = (SftpConnectionType)Enum.Parse(typeof(SftpConnectionType),
+                    configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.ConnectionType))?.Value ?? "1"),
                 Password = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.Password))?.Value ?? string.Empty,
                 KeyFilesPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.KeyFilesPath))?.Value ?? string.Empty,
-                LocalSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.LocalSftpRootPath))?.Value ?? throw new Exception("Local SFTP Root Files Path must be specified!"),
-                RemoteSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.RemoteSftpRootPath))?.Value ?? "/", //this is a relative path
+                LocalSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.LocalSftpRootPath))?.Value
+                    ?? throw new Exception("Local SFTP Root Files Path must be specified!"),
+                RemoteSftpRootPath = configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.RemoteSftpRootPath))?.Value ?? "/",
                 UseUnicode = bool.Parse(configs.FirstOrDefault(c => c.Key == nameof(SftpConfiguration.UseUnicode))?.Value ?? "0")
             };
 
-            if (string.IsNullOrEmpty(sftpConfiguration.Password) && string.IsNullOrEmpty(sftpConfiguration.KeyFilesPath) && sftpConfiguration.ConnectionType != SftpConnectionType.None)
+            if (string.IsNullOrEmpty(sftpConfiguration.Password)
+                && string.IsNullOrEmpty(sftpConfiguration.KeyFilesPath)
+                && sftpConfiguration.ConnectionType != SftpConnectionType.None)
             {
                 throw new Exception("Either Password or KeyFilesPath must be specified to be used for authentication");
+            }
+
+            // ✅ Ensure "Validated" subfolder exists under LocalSftpRootPath
+            string validatedPath = Path.Combine(sftpConfiguration.LocalSftpRootPath, "Validated");
+            if (!Directory.Exists(validatedPath))
+            {
+                Directory.CreateDirectory(validatedPath);
             }
 
             return sftpConfiguration;
@@ -157,7 +171,6 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
         {
             foreach (string filePath in filePaths)
             {
-
                 string md5 = FileHelpers.GetMd5FileHash(filePath);
 
                 EmailFile? fileToUpdate = dbContext.EmailFiles.FirstOrDefault(f => f.Md5.ToLower() == md5.ToLower());

@@ -26,7 +26,7 @@ namespace SBSL.EmailFilesProcessor.Pages
             // Populate dashboard
             Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
             Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
-            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
+            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid== false);
             Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
 
             // Files processed per day (last 7 days)

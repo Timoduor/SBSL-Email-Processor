@@ -26,3 +26,4 @@ $timeLast = 1000
 $action = $action1+"/"+$time1+"/"+$action2+"/"+$time2+"/"+$actionLast+"//"+$timeLast
 
 sc.exe failure $ServiceName reset= 86400 actions= $action
+

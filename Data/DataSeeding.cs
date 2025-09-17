@@ -120,7 +120,7 @@ public class DataSeeding
         }
     }
 
-    private static async Task AddBasicConfigurations(IServiceScopeFactory serviceScopeFactory, ILogger logger)
+   /* private static async Task AddBasicConfigurations(IServiceScopeFactory serviceScopeFactory, ILogger logger)
     {
         logger.LogInformation("Adding basic configurations...");
 
@@ -146,7 +146,7 @@ public class DataSeeding
 
             _ = await dbContext.SaveChangesAsync();
         }
-    }
+    } */
 
     private static List<Configuration> GetSftpConfiguration()
     {
@@ -246,7 +246,7 @@ public class DataSeeding
             };
     }
 
-    private static List<Configuration> GetSmtpConfiguration()
+   /* private static List<Configuration> GetSmtpConfiguration()
     {
         return new List<Configuration>
             {
@@ -314,6 +314,114 @@ public class DataSeeding
                         ValueType = ConfigValueType.Bool
                     }
             };
+    }*/
+
+    private static List<Configuration> GetImapConfiguration()
+    {
+        return new List<Configuration>
+    {
+        new Configuration
+        {
+            ConfigType = ConfigType.Imap,
+            Key = "ImapHost",
+            Value = "outlook.office365.com", // IMAP server for Office365
+            ValueType = ConfigValueType.String
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Imap,
+            Key = "ImapPort",
+            Value = "993",
+            ValueType = ConfigValueType.Integer
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Imap,
+            Key = "ImapEmailUser",
+            Value = "provider-statements@aar.co.ke",
+            ValueType = ConfigValueType.String
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Imap,
+            Key = "ImapEmailPass",
+            Value = "Kenya@2021!",
+            ValueType = ConfigValueType.String
+        },
+
+        new Configuration
+        {
+           ConfigType = ConfigType.Imap,
+           Key = "ImapConnectionType",
+           Value = "Imap", // or "Graph" if you use Microsoft Graph
+           ValueType = ConfigValueType.String
+         },
+    };
     }
+
+    private static List<Configuration> GetSmtpConfiguration()
+    {
+        return new List<Configuration>
+    {
+        new Configuration
+        {
+            ConfigType = ConfigType.Smtp,
+            Key = "SmtpHost",
+            Value = "smtp.office365.com",
+            ValueType = ConfigValueType.String
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Smtp,
+            Key = "SmtpPort",
+            Value = "587",
+            ValueType = ConfigValueType.Integer
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Smtp,
+            Key = "SmtpEmailUser",
+            Value = "provider-statements@aar.co.ke",
+            ValueType = ConfigValueType.String
+        },
+        new Configuration
+        {
+            ConfigType = ConfigType.Smtp,
+            Key = "SmtpEmailPass",
+            Value = "Kenya@2021!",
+            ValueType = ConfigValueType.String
+        }
+    };
+    }
+
+    // Update AddBasicConfigurations to include IMAP configs
+    private static async Task AddBasicConfigurations(IServiceScopeFactory serviceScopeFactory, ILogger logger)
+    {
+        logger.LogInformation("Adding basic configurations...");
+
+        using (IServiceScope scope = serviceScopeFactory.CreateScope())
+        {
+            ApplicationDbContext dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            List<Configuration> configurations = new List<Configuration>();
+
+            configurations.AddRange(GetSftpConfiguration());
+            configurations.AddRange(GetSettingConfigurations());
+            configurations.AddRange(GetSmtpConfiguration());
+            configurations.AddRange(GetImapConfiguration()); // <-- Add this line
+
+            //add missing or newly added configurations
+            foreach (Configuration config in configurations)
+            {
+                if (!dbContext.Configurations.Any(c => c.Key == config.Key))
+                {
+                    _ = dbContext.Configurations.Add(config);
+                }
+            }
+
+            _ = await dbContext.SaveChangesAsync();
+        }
+    }
+
 
 }

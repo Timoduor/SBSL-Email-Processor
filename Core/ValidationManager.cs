@@ -1,111 +1,177 @@
 ﻿using ExcelDataReader;
-
+using Microsoft.Extensions.Logging;
+using Microsoft.VisualBasic.FileIO;
 using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data.Models;
 using SBSL.EmailFilesProcessor.Data.ViewModels;
+using System.Data;
+
 
 namespace SBSL.EmailFilesProcessor.Core;
 
 public class ValidationManager : IValidationManager
 {
-    private static readonly Dictionary<string, Type> RequiredColumns = new()
+    private readonly ILogger<ValidationManager> _logger;
+
+    public ValidationManager(ILogger<ValidationManager> logger)
     {
-        { "INVOICE NO", typeof(string) },
-        { "INVOICE DATE", typeof(DateTime) },
-        { "PATIENT NAME", typeof(string) },
-        { "SCHEME NAME", typeof(string) },
-        { "INVOICE AMOUNT", typeof(decimal) }
+        _logger = logger;
+    }
+
+    // Required headers (all must match)
+    private static readonly List<string> RequiredHeaders = new()
+    {
+        "INVOICE NO",
+        "INVOICE DATE",
+        "PATIENT NAME",
+        "SCHEME NAME",
+        "INVOICE AMOUNT"
     };
 
-    public async Task<ValidationResult> ValidateEmailFile(EmailFile emailFile, CancellationToken cancellationToken = default)
+    // Header synonyms (map variations to canonical header)
+    private static readonly Dictionary<string, string> HeaderSynonyms = new(StringComparer.OrdinalIgnoreCase)
     {
-        ValidationResult result = new ValidationResult { IsValid = true, Errors = new List<string>() };
+        { "INVOICE NO", "INVOICE NO" },
+        { "INVOICE NUMBER", "INVOICE NO" },
+        { "NUMBER", "INVOICE NO" },
+
+        { "INVOICE DATE", "INVOICE DATE" },
+        { "DATE", "INVOICE DATE" },
+
+        { "PATIENT NAME", "PATIENT NAME" },
+        { "MEMBER NO", "PATIENT NAME" },
+
+        { "SCHEME NAME", "SCHEME NAME" },
+        { "DESCRIPTION", "SCHEME NAME" },
+
+        { "INVOICE AMOUNT", "INVOICE AMOUNT" },
+        { "AMOUNT", "INVOICE AMOUNT" },
+        { "DEBIT", "INVOICE AMOUNT" }
+    };
+
+    private static string Normalize(string input) =>
+        input?.Trim().Replace(" ", "", StringComparison.OrdinalIgnoreCase).ToUpperInvariant() ?? string.Empty;
+
+
+
+    public Task<ValidationResult> ValidateEmailFile(EmailFile emailFile, CancellationToken cancellationToken = default)
+    {
+        ValidationResult result = new() { IsValid = true, Errors = new List<string>() };
 
         if (emailFile.Content == null || emailFile.Content.Length == 0)
         {
             result.IsValid = false;
             result.Errors.Add("File content is empty.");
-            return result;
+            return Task.FromResult(result);
         }
 
-        // Register encoding provider for ExcelDataReader
-        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        string fileName = emailFile.FileName ?? "";
+        string ext = Path.GetExtension(fileName).ToLowerInvariant();
 
-        using MemoryStream stream = new MemoryStream(emailFile.Content);
-        using IExcelDataReader reader = ExcelReaderFactory.CreateReader(stream);
-
-        System.Data.DataSet dataSet = reader.AsDataSet();
-
-        if (dataSet.Tables.Count == 0)
+        if (ext == ".csv")
         {
-            result.IsValid = false;
-            result.Errors.Add("No sheets found in the Excel file.");
-            return result;
-        }
+            using MemoryStream ms = new(emailFile.Content);
+            using StreamReader sr = new(ms);
+            using TextFieldParser parser = new(sr) { TextFieldType = FieldType.Delimited };
+            parser.SetDelimiters(",");
 
-        System.Data.DataTable table = dataSet.Tables[0];
-        List<string> columnNames = table.Columns.Cast<System.Data.DataColumn>().Select(c => c.ColumnName).ToList();
+            if (!parser.EndOfData)
+            {
+                string[] headers = parser.ReadFields()!;
+                var columnMap = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // Check for required columns
-        foreach (string required in RequiredColumns.Keys)
-        {
-            if (!columnNames.Contains(required))
+                foreach (var col in headers)
+                {
+                    if (HeaderSynonyms.TryGetValue(col.Trim(), out var canonical))
+                        columnMap.Add(canonical);
+                }
+
+                var missing = RequiredHeaders.Where(r => !columnMap.Contains(r)).ToList();
+                if (missing.Count == 0)
+                {
+                    
+                }
+                else
+                {
+                    
+                    result.IsValid = false;
+                    result.Errors.Add($"CSV missing headers: {string.Join(", ", missing)}");
+                }
+            }
+            else
             {
                 result.IsValid = false;
-                result.Errors.Add($"Missing required column: {required}");
+                result.Errors.Add("CSV file is empty.");
             }
+
+            return Task.FromResult(result);
         }
 
-        if (!result.IsValid)
+        // ---- Excel handling (first sheet only) ----
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
+        using MemoryStream stream = new(emailFile.Content);
+        IExcelDataReader reader;
+        try
         {
-            return result;
+            reader = ExcelReaderFactory.CreateReader(stream);
+        }
+        catch (Exception ex)
+        {
+            result.IsValid = false;
+            result.Errors.Add($"Invalid or unsupported file: {ex.Message}");
+           
+            return Task.FromResult(result);
         }
 
-        // Validate each row's data type
-        for (int row = 0; row < table.Rows.Count; row++)
+        using (reader)
         {
-            System.Data.DataRow dataRow = table.Rows[row];
-            foreach (KeyValuePair<string, Type> col in RequiredColumns)
+            var config = new ExcelDataSetConfiguration
             {
-                object value = dataRow[col.Key];
-                if (value == null || value == DBNull.Value)
+                ConfigureDataTable = _ => new ExcelDataTableConfiguration { UseHeaderRow = true }
+            };
+            var dataSet = reader.AsDataSet(config);
+
+            if (dataSet.Tables.Count == 0)
+            {
+                result.IsValid = false;
+                result.Errors.Add("No sheets or tables found in the file.");
+                return Task.FromResult(result);
+            }
+
+            var firstSheet = dataSet.Tables[0]; // ✅ only process first sheet
+
+            if (firstSheet.Rows.Count == 0)
+            {
+                result.IsValid = false;
+                result.Errors.Add("First sheet is empty.");
+                return Task.FromResult(result);
+            }
+
+
+            var columnMap = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (DataColumn col in firstSheet.Columns)
+            {
+                if (HeaderSynonyms.TryGetValue(col.ColumnName.Trim(), out var canonical))
                 {
-                    result.IsValid = false;
-                    result.Errors.Add($"Row {row + 1}: Column '{col.Key}' is empty.");
-                    continue;
+                    columnMap.Add(canonical);
+                   
                 }
+            }
 
-                // Type check
-                try
-                {
-                    if (col.Value == typeof(int) && !int.TryParse(value.ToString(), out _))
-                    {
-                        throw new Exception($"{col.Key} value failed validation check Type: Int");
-                    }
-
-                    if (col.Value == typeof(decimal) && !decimal.TryParse(value.ToString(), out _))
-                    {
-                        throw new Exception($"{col.Key} value failed validation check Type: Decimal");
-                    }
-
-                    if (col.Value == typeof(DateTime) && !DateTime.TryParse(value.ToString(), out _))
-                    {
-                        throw new Exception($"{col.Key} value failed validation check Type: DateTime");
-                    }
-
-                    if (col.Value == typeof(string) && string.IsNullOrWhiteSpace(value.ToString()))
-                    {
-                        throw new Exception($"{col.Key} value failed validation check Type: String");
-                    }
-                }
-                catch
-                {
-                    result.IsValid = false;
-                    result.Errors.Add($"Row {row + 1}: Column '{col.Key}' has invalid data type. Expected {col.Value.Name}");
-                }
+            var missing = RequiredHeaders.Where(r => !columnMap.Contains(r)).ToList();
+            if (missing.Count == 0)
+            {
+                
+            }
+            else
+            {
+                result.IsValid = false;
+                result.Errors.Add($"First sheet '{firstSheet.TableName}' missing headers: {string.Join(", ", missing)}");
             }
         }
 
-        return result;
+        // ✅ method ends here cleanly
+        return Task.FromResult(result);
+        }
     }
-}
