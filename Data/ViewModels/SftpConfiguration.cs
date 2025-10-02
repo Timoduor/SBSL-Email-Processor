@@ -16,10 +16,14 @@ namespace SBSL.EmailFilesProcessor.Data.ViewModels
 
         public string KeyFilesPath { get; set; }
 
-        public string LocalSftpRootPath { get; set; }
+        public string AttachmentsPath { get; set; } = string.Empty;
+
+        public string LocalSftpRootPath { get; set; } = string.Empty;
 
         public string RemoteSftpRootPath { get; set; }
 
         public bool UseUnicode { get; set; }
+
+        public string? ValidatedPath { get; set; }
     }
 }

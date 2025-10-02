@@ -27,7 +27,18 @@
                     {
                         <tr>
                             <td>@config.Key</td>
-                            <td>@config.Value</td>
+                            <td>
+                                @if (config.Key.ToLower().Contains("password") || config.Key.ToLower().Contains("pass"))
+                                {
+                                    <span>••••••••</span>
+                                }
+                                else
+                                {
+                                    @config.Value
+                                }
+                            </td>
+
+
                             <td>@config.ValueType</td>
                             <td>@config.Description</td>
                             <td>

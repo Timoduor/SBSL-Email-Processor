@@ -8,7 +8,9 @@ using Microsoft.EntityFrameworkCore;
 using SBSL.EmailFilesProcessor.Core;
 using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data;
+using SBSL.EmailFilesProcessor.Data.ViewModels;
 using SBSL.EmailFilesProcessor.Infrastructure;
+using SBSL.EmailFilesProcessor.Infrastructure.Configuration;
 using SBSL.EmailFilesProcessor.Infrastructure.Extensions;
 using SBSL.EmailFilesProcessor.Infrastructure.TickerQ;
 using Serilog;
@@ -18,6 +20,7 @@ using System.Globalization;
 using TickerQ.Dashboard.DependencyInjection;
 using TickerQ.DependencyInjection;
 using TickerQ.EntityFrameworkCore.DependencyInjection;
+
 
 namespace SBSL.EmailFilesProcessor
 {
@@ -77,6 +80,14 @@ namespace SBSL.EmailFilesProcessor
                     _ = options.EnableSensitiveDataLogging();
                 }
             });
+
+            // ✅ Add this to bind FilePaths section from appsettings.{env}.json
+            builder.Services.Configure<FilePathSettings>(
+                builder.Configuration.GetSection("FilePaths"));
+
+            // ✅ Add this to bind SftpConfiguration section
+            builder.Services.Configure<SftpConfiguration>(
+                builder.Configuration.GetSection("SftpConfiguration"));
 
             _ = builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 

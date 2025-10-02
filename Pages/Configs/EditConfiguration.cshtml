@@ -18,9 +18,19 @@ else
         </div>
         <div class="mb-3">
             <label asp-for="Configuration.Value" class="form-label"></label>
-            <input asp-for="Configuration.Value" class="form-control" />
+            @if (Model.Configuration.Key.ToLower().Contains("password") ||
+                    Model.Configuration.Key.ToLower().Contains("pass"))
+            {
+                <input asp-for="Configuration.Value" type="password" class="form-control" />
+            }
+            else
+            {
+                <input asp-for="Configuration.Value" class="form-control" />
+            }
+
             <span asp-validation-for="Configuration.Value" class="text-danger"></span>
         </div>
+
         <div class="mb-3">
             <label asp-for="Configuration.ValueType" class="form-label"></label>
             <input asp-for="Configuration.ValueType" class="form-control" readonly />

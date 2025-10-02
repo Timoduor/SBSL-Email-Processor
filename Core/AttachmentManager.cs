@@ -1,7 +1,9 @@
-﻿using SBSL.EmailFilesProcessor.Core.Interfaces;
+﻿using Microsoft.Extensions.Options;
+using SBSL.EmailFilesProcessor.Core.Interfaces;
 using SBSL.EmailFilesProcessor.Data.Enums;
 using SBSL.EmailFilesProcessor.Data.Models;
 using SBSL.EmailFilesProcessor.Data.ViewModels;
+using SBSL.EmailFilesProcessor.Infrastructure.Configuration; // ✅ Added for FilePathSettings
 
 namespace SBSL.EmailFilesProcessor.Core;
 
@@ -13,14 +15,17 @@ public class AttachmentManager : IAttachmentManager
     private readonly IDbStorageManager _dbStorageManager;
     private readonly IValidationManager _validationManager;
     private readonly ISftpUploaderManager _sftpUploaderManager;
+    private readonly FilePathSettings _filePathSettings; // ✅ Added
+
 
     public AttachmentManager(
-        ILogger<AttachmentManager> logger,
-        IEmailManager emailManager,
-        INotificationManager notificationManager,
-        IDbStorageManager dbStorageManager,
-        IValidationManager validationManager,
-        ISftpUploaderManager sftpUploaderManager)
+     ILogger<AttachmentManager> logger,
+     IEmailManager emailManager,
+     INotificationManager notificationManager,
+     IDbStorageManager dbStorageManager,
+     IValidationManager validationManager,
+     ISftpUploaderManager sftpUploaderManager,
+     IOptions<FilePathSettings> filePathOptions) // only FilePathSettings here
     {
         _logger = logger;
         _emailManager = emailManager;
@@ -28,35 +33,37 @@ public class AttachmentManager : IAttachmentManager
         _dbStorageManager = dbStorageManager;
         _validationManager = validationManager;
         _sftpUploaderManager = sftpUploaderManager;
+
+        _filePathSettings = filePathOptions.Value;
     }
+
+
 
     public async Task<IEnumerable<EmailFile>> DownloadAttachments(CancellationToken cancellationToken = default)
     {
         // Read new email attachments from the email source
         List<Configuration> configurations =
-
             await _dbStorageManager.GetConfigurations(ConfigType.Imap, cancellationToken);
 
         // Add this logging block here:
         foreach (var config in configurations)
         {
-          //  _logger.LogInformation("Config: Key={Key}, Value={Value}, Type={Type}", config.Key, config.Value, config.ConfigType);
+            //  _logger.LogInformation("Config: Key={Key}, Value={Value}, Type={Type}", config.Key, config.Value, config.ConfigType);
         }
 
         var connectionTypeConfig = configurations.FirstOrDefault(c => c.Key == "ImapConnectionType");
         if (connectionTypeConfig == null || string.IsNullOrWhiteSpace(connectionTypeConfig.Value))
         {
-           // _logger.LogError("❌ Missing config: ImapConnectionType");
+            // _logger.LogError("❌ Missing config: ImapConnectionType");
             return new List<EmailFile>();
         }
 
         IncomingEmailConnectionType connectionType;
         if (!Enum.TryParse(connectionTypeConfig.Value, out connectionType))
         {
-          //  _logger.LogError("❌ Invalid ImapConnectionType value: {Value}", connectionTypeConfig.Value);
+            //  _logger.LogError("❌ Invalid ImapConnectionType value: {Value}", connectionTypeConfig.Value);
             return new List<EmailFile>();
         }
-
 
         List<EmailFile> emailFiles = new();
 
@@ -72,7 +79,7 @@ public class AttachmentManager : IAttachmentManager
 
         if (emailFiles.Count == 0)
         {
-           // _logger.LogInformation("No new email attachments found.");
+            // _logger.LogInformation("No new email attachments found.");
             return emailFiles;
         }
 
@@ -86,7 +93,6 @@ public class AttachmentManager : IAttachmentManager
                 "💾 DB: Attachment {FileName} saved with UniqueId={UniqueId}",
                  emailFile.FileName,
                  emailFile.UniqueId);
-
 
             savedFiles.Add(emailFile);
         }
@@ -128,9 +134,28 @@ public class AttachmentManager : IAttachmentManager
 
                 try
                 {
-                    // 🔥 Move valid files into Validated folder
-                    string validatedFolder = Path.Combine(AppContext.BaseDirectory, "attachments", "Validated");
+                    // --- Resolve validated folder absolute path ---
+                    // FilePathSettings.ValidatedPath is expected to be a folder name like "Validated" (or a relative path).
+                    string configuredValidated = string.IsNullOrWhiteSpace(_filePathSettings.ValidatedPath)
+                        ? "Validated"
+                        : _filePathSettings.ValidatedPath.Trim();
+
+                    // If validated path is absolute, use it. Otherwise, make it a child of attachmentsRootAbs.
+                    string attachmentsRootName = string.IsNullOrWhiteSpace(_filePathSettings.AttachmentsRoot)
+                        ? "attachments"
+                        : _filePathSettings.AttachmentsRoot.Trim();
+
+                    string attachmentsRootAbs = Path.IsPathRooted(attachmentsRootName)
+                        ? Path.GetFullPath(attachmentsRootName)
+                        : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, attachmentsRootName));
+
+                    string validatedFolder = Path.IsPathRooted(configuredValidated)
+                        ? Path.GetFullPath(configuredValidated)
+                        : Path.GetFullPath(Path.Combine(attachmentsRootAbs, configuredValidated));
+
+                    // Ensure validated folder exists
                     Directory.CreateDirectory(validatedFolder);
+
 
                     string validatedFilePath = Path.Combine(validatedFolder, Path.GetFileName(attachment.FilePath));
 
@@ -145,7 +170,7 @@ public class AttachmentManager : IAttachmentManager
                 }
                 catch (Exception ex)
                 {
-                  //  _logger.LogError(ex, "❌ Failed moving {FileName} to validated folder", attachment.FileName);
+                    //  _logger.LogError(ex, "❌ Failed moving {FileName} to validated folder", attachment.FileName);
                 }
             }
             else
@@ -161,7 +186,6 @@ public class AttachmentManager : IAttachmentManager
                 attachment.FileName, attachment.FileIsValid);
         }
     }
-
 
     public async Task SendNotificationsForInvalidAttachments(IEnumerable<EmailFile> invalidAttachments, CancellationToken cancellationToken = default)
     {
@@ -195,8 +219,6 @@ public class AttachmentManager : IAttachmentManager
         await _sftpUploaderManager.UploadValidFiles(cancellationToken);
     }
 
-
-
     public async Task SaveAttachments(IEnumerable<EmailFile> downloadedAttachments, CancellationToken cancellationToken = default)
     {
         if (downloadedAttachments == null)
@@ -225,17 +247,27 @@ public class AttachmentManager : IAttachmentManager
                     senderPrefix = emailFile.EmailSender.Split('@')[0];
                 }
 
-                // 🔥 Use AppContext.BaseDirectory so it's always inside app folder
-                string basePath = Path.Combine(AppContext.BaseDirectory, "attachments");
+                // --- Resolve absolute attachments base path (always under app root) ---
+                // _filePathSettings.AttachmentsRoot should normally be "attachments"
+                string configuredAttachments = string.IsNullOrWhiteSpace(_filePathSettings.AttachmentsRoot)
+                    ? "attachments"
+                    : _filePathSettings.AttachmentsRoot.Trim();
 
-               // _logger.LogInformation("Saving to base path: {BasePath}", AppContext.BaseDirectory);
+                // If it's already absolute use it, otherwise treat it as relative to AppContext.BaseDirectory
+                string attachmentsRootAbs = Path.IsPathRooted(configuredAttachments)
+                    ? Path.GetFullPath(configuredAttachments)
+                    : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, configuredAttachments));
 
-                string folderPath = Path.Combine(basePath, SanitizeName(senderPrefix));
+                // Ensure base exists
+                Directory.CreateDirectory(attachmentsRootAbs);
 
-               
+
+                // _logger.LogInformation("Saving to base path: {BasePath}", basePath);
+
+                string folderPath = Path.Combine(attachmentsRootAbs, SanitizeName(senderPrefix));
                 Directory.CreateDirectory(folderPath);
 
-                
+
                 // --- Ensure filename is safe + unique ---
                 string rawFileName = string.IsNullOrWhiteSpace(emailFile.FileName)
                     ? $"Attachment_{Guid.NewGuid()}.bin"
@@ -249,7 +281,7 @@ public class AttachmentManager : IAttachmentManager
                     filePath = Path.Combine(folderPath, uniqueName);
                 }
 
-               // _logger.LogInformation("Saving file: {FileName} to {FilePath}", emailFile.FileName, filePath);
+                // _logger.LogInformation("Saving file: {FileName} to {FilePath}", emailFile.FileName, filePath);
 
                 await using (var fs = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
@@ -285,7 +317,7 @@ public class AttachmentManager : IAttachmentManager
             }
         }
 
-       // _logger.LogInformation("📂 Completed saving {Count} attachments.", savedFiles.Count);
+        // _logger.LogInformation("📂 Completed saving {Count} attachments.", savedFiles.Count);
     }
 
     private static string SanitizeName(string name)

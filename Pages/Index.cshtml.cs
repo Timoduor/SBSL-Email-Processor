@@ -21,12 +21,12 @@ namespace SBSL.EmailFilesProcessor.Pages
         // Latest files
         public List<EmailFile> RecentFiles { get; set; } = new();
 
-        public async Task OnGetAsync()
+        public async Task OnGetAsync(DateTime? startDate = null, DateTime? endDate = null, int pageNumber = 1, int pageSize = 10)
         {
             // Populate dashboard
             Dashboard.TotalFiles = await _context.EmailFiles.CountAsync();
             Dashboard.ValidatedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid);
-            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid== false);
+            Dashboard.FailedFiles = await _context.EmailFiles.CountAsync(f => f.FileIsValid == false);
             Dashboard.UploadedFiles = await _context.EmailFiles.CountAsync(f => f.Uploaded);
 
             // Files processed per day (last 7 days)
@@ -51,59 +51,38 @@ namespace SBSL.EmailFilesProcessor.Pages
                 })
                 .ToList();
 
-            // Latest 10 files
-            RecentFiles = await _context.EmailFiles
-                .OrderByDescending(f => f.DownloadedAt)
-                .Take(10)
-                .ToListAsync();
+            // ✅ Apply filters (date range + pagination)
+            var query = _context.EmailFiles.AsQueryable();
 
-            // Files processed per day (last 7 days)
-            Dashboard.FilesPerDay = (await _context.EmailFiles
-                .GroupBy(f => new
-                {
-                    Year = f.DownloadedAt.Year,
-                    Month = f.DownloadedAt.Month,
-                    Day = f.DownloadedAt.Day
-                })
-                .Select(g => new
-                {
-                    g.Key.Year,
-                    g.Key.Month,
-                    g.Key.Day,
-                    Count = g.Count()
-                })
-                .OrderBy(g => g.Year).ThenBy(g => g.Month).ThenBy(g => g.Day)
-                .Take(7)
-                .ToListAsync())
-                .Select(g => new ChartData
-                {
-                    Label = $"{g.Month:D2}/{g.Day:D2}",
-                    Value = g.Count
-                })
-                .ToList();
+            if (startDate.HasValue)
+                query = query.Where(f => f.DownloadedAt >= startDate.Value);
 
-            // Latest 10 files
-            RecentFiles = await _context.EmailFiles
+            if (endDate.HasValue)
+                query = query.Where(f => f.DownloadedAt <= endDate.Value);
+
+            RecentFiles = await query
                 .OrderByDescending(f => f.DownloadedAt)
-                .Take(10)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
                 .ToListAsync();
         }
-    }
 
-    // Dashboard container
-    public class DashboardViewModel
-    {
-        public int TotalFiles { get; set; }
-        public int ValidatedFiles { get; set; }
-        public int FailedFiles { get; set; }
-        public int UploadedFiles { get; set; }
-        public List<ChartData> FilesPerDay { get; set; } = new();
-    }
 
-    // Small class for charts
-    public class ChartData
-    {
-        public string Label { get; set; } = "";
-        public int Value { get; set; }
+        // Dashboard container
+        public class DashboardViewModel
+        {
+            public int TotalFiles { get; set; }
+            public int ValidatedFiles { get; set; }
+            public int FailedFiles { get; set; }
+            public int UploadedFiles { get; set; }
+            public List<ChartData> FilesPerDay { get; set; } = new();
+        }
+
+        // Small class for charts
+        public class ChartData
+        {
+            public string Label { get; set; } = "";
+            public int Value { get; set; }
+        }
     }
 }
