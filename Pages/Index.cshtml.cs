@@ -33,7 +33,7 @@ namespace SBSL.EmailFilesProcessor.Pages
             DateTime sevenDaysAgo = DateTime.UtcNow.Date.AddDays(-7);
 
             var filesPerDayRaw = await _context.EmailFiles
-                .Where(f => f.DownloadedAt.Date >= sevenDaysAgo)
+                .Where(f => f.DownloadedAt >= sevenDaysAgo)
                 .GroupBy(f => f.DownloadedAt.Date)
                 .Select(g => new
                 {
@@ -55,10 +55,11 @@ namespace SBSL.EmailFilesProcessor.Pages
             var query = _context.EmailFiles.AsQueryable();
 
             if (startDate.HasValue)
-                query = query.Where(f => f.DownloadedAt >= startDate.Value);
+                query = query.Where(f => f.DownloadedAt >= startDate.Value.ToUniversalTime());
 
             if (endDate.HasValue)
-                query = query.Where(f => f.DownloadedAt <= endDate.Value);
+                query = query.Where(f => f.DownloadedAt <= endDate.Value.ToUniversalTime());
+
 
             RecentFiles = await query
                 .OrderByDescending(f => f.DownloadedAt)

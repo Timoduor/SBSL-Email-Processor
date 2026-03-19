@@ -25,5 +25,8 @@ namespace SBSL.EmailFilesProcessor.Data.ViewModels
         public bool UseUnicode { get; set; }
 
         public string? ValidatedPath { get; set; }
+
+        public string UploadPrefix { get; set; } = "Provider-Statement. ";
+
     }
 }

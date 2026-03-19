@@ -61,7 +61,10 @@ namespace SBSL.EmailFilesProcessor.Infrastructure
                         {
                             try
                             {
-                                string fileName = Path.GetFileName(file);
+                                string original = Path.GetFileName(file);
+                                string prefix = SftpConfiguration.UploadPrefix ?? "Provider-Statement. ";
+                                string fileName = $"{prefix}{original}";
+
 
                                 // Ensure "Validated" root folder exists remotely
                                 string remoteValidatedRoot = $"{SftpConfiguration.RemoteSftpRootPath.TrimEnd('/')}/Validated";
